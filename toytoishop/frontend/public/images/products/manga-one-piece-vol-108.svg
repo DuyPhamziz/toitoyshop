@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" role="img" aria-labelledby="title desc">
+  <title id="title">Manga One Piece Tập 108</title>
+  <desc id="desc">Bia manga tông hải tặc đỏ xanh.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#11213c"/>
+      <stop offset="100%" stop-color="#d63f2f"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <rect x="70" y="90" width="760" height="1020" rx="20" fill="#fff8ef" opacity="0.96"/>
+  <rect x="115" y="140" width="670" height="230" rx="14" fill="#1b2d4f"/>
+  <text x="145" y="275" font-family="Verdana, sans-serif" font-size="94" font-weight="700" fill="#ffffff">ONE PIECE</text>
+  <circle cx="450" cy="670" r="190" fill="#d94833"/>
+  <circle cx="390" cy="640" r="26" fill="#fff8ef"/>
+  <circle cx="510" cy="640" r="26" fill="#fff8ef"/>
+  <rect x="350" y="730" width="200" height="30" rx="15" fill="#fff8ef"/>
+  <path d="M260 870 Q450 940 640 870" stroke="#1b2d4f" stroke-width="20" fill="none"/>
+  <text x="140" y="980" font-family="Verdana, sans-serif" font-size="56" font-weight="700" fill="#1a2e4c">TẬP 108</text>
+  <text x="140" y="1050" font-family="Verdana, sans-serif" font-size="34" fill="#4b5a73">Bản tiếng Việt - Manga</text>
+</svg>
