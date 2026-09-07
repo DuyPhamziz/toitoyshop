@@ -4,11 +4,13 @@ import { useApp } from "../../../app/providers/useApp";
 import { useNavigate } from "react-router-dom";
 import DOMPurify from "dompurify";
 import { login as loginApi } from "../services/authService";
+import EmailOtpLoginForm from "./EmailOtpLoginForm";
 
 export default function FormLogin() {
   const { login } = useApp(); // Lấy hàm login từ context
   const navigate = useNavigate();
   // --- STATE MANAGEMENT ---
+  const [loginMode, setLoginMode] = useState("PASSWORD"); // PASSWORD | EMAIL_OTP
   const [formData, setFormData] = useState({ email: "", password: "", rememberMe: false });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -68,10 +70,12 @@ export default function FormLogin() {
         return;
       }
 
-      const response = await loginApi({
+      const payload = {
         email: formData.email,
         password: formData.password,
-      });
+      };
+
+      const response = await loginApi(payload);
 
       // Response comes wrapped in ApiResponse { success, message, data: { accessToken, refreshToken, user } }
       const authResponse = response?.data;
@@ -127,16 +131,44 @@ export default function FormLogin() {
 
   // --- RENDER ---
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      {/* Rate Limit Alert */}
-      {rateLimitMessage && (
-        <div className="flex gap-3 rounded-lg border border-yellow-100/80 bg-yellow-200/35 p-4">
-          <AlertCircle size={20} className="shrink-0 text-amber-700" />
-          <span className="text-sm text-[#5C4C3E]">{rateLimitMessage}</span>
-        </div>
-      )}
+    <div className="space-y-5">
+      {/* Mode Switch Tabs */}
+      <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+        <button
+          type="button"
+          onClick={() => setLoginMode("PASSWORD")}
+          className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
+            loginMode === "PASSWORD"
+              ? "bg-white text-blue-600 shadow-sm"
+              : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          Mật khẩu
+        </button>
+        <button
+          type="button"
+          onClick={() => setLoginMode("EMAIL_OTP")}
+          className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
+            loginMode === "EMAIL_OTP"
+              ? "bg-white text-blue-600 shadow-sm"
+              : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          Mã OTP qua Email
+        </button>
+      </div>
 
-      {/* Success Alert */}
+      {loginMode === "EMAIL_OTP" ? (
+        <EmailOtpLoginForm />
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          {/* Rate Limit Alert */}
+          {rateLimitMessage && (
+            <div className="flex gap-3 rounded-lg border border-yellow-100/80 bg-yellow-200/35 p-4">
+              <AlertCircle size={20} className="shrink-0 text-amber-700" />
+              <span className="text-sm text-[#5C4C3E]">{rateLimitMessage}</span>
+            </div>
+          )}
       {successMessage && (
         <div className="flex gap-3 rounded-lg border border-emerald-100/80 bg-emerald-200/35 p-4">
           <CheckCircle size={20} className="shrink-0 text-emerald-700" />
@@ -260,5 +292,7 @@ export default function FormLogin() {
         </button>
       </p>
     </form>
+      )}
+    </div>
   );
 }

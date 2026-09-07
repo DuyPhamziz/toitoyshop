@@ -93,7 +93,11 @@ public class SecurityConfig {
                     // Public: /recommendations/home (trending/general) — permit before the role rule above
                         .requestMatchers(
                             new AntPathRequestMatcher("/recommendations/home", "GET"),
-                            new AntPathRequestMatcher("/api/recommendations/home", "GET")
+                            new AntPathRequestMatcher("/api/recommendations/home", "GET"),
+                            new AntPathRequestMatcher("/recommendations/personalized", "GET"),
+                            new AntPathRequestMatcher("/api/recommendations/personalized", "GET"),
+                            new AntPathRequestMatcher("/public/recommendations/**", "GET"),
+                            new AntPathRequestMatcher("/api/public/recommendations/**", "GET")
                         ).permitAll()
                     .requestMatchers("/api/recommendations/**").hasRole("CUSTOMER")
                     // Public: product recommendations (frequently bought together)
@@ -109,7 +113,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/comments/moderation/**").hasAnyRole("STAFF", "ADMIN")
 
                         // Public endpoints
-                    .requestMatchers("/auth/**").permitAll()
+                    .requestMatchers("/auth/**", "/chatbot/**", "/api/chatbot/**").permitAll()
                     // Admin/staff product endpoints — must come BEFORE the public /products/** permitAll
                     .requestMatchers(HttpMethod.GET, "/products/admin/**").hasAnyRole("STAFF", "ADMIN")
                     .requestMatchers(HttpMethod.GET, "/categories/**", "/products/**").permitAll()

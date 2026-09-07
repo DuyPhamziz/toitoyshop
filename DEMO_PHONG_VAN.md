@@ -2,7 +2,7 @@
 
 > **Dành cho ứng viên Full-stack / Backend / Java Spring Boot Developer**  
 > Dự án: **ToyToiShop - Nền tảng thương mại điện tử Đồ chơi & Anime Collectibles**  
-> Công nghệ cốt lõi: **Spring Boot 3, Java 17+, Spring Security, PostgreSQL, Flyway, React 19, Vite, Tailwind CSS, thuật toán FP-Growth**
+> Công nghệ cốt lõi: **Spring Boot 3, Java 17+, Spring Security, PostgreSQL, Flyway, React 19, Vite, Tailwind CSS, FP-Growth Recommendation & AI Consultant**
 
 ---
 
@@ -13,9 +13,10 @@
 > *Điểm khác biệt của ToyToiShop so với các đồ án bán hàng thông thường là em tập trung giải quyết các bài toán kỹ thuật thực tế trong thương mại điện tử:*
 > 1. *Xử lý đồng thời (Concurrency Control) và chống bán vượt tồn kho (Overselling) bằng cơ chế **Pessimistic Locking (SELECT FOR UPDATE)** kết hợp mô hình đặt trước - hoàn tất - hoàn trả kho (Reserve - Commit - Release).*
 > 2. *Tích hợp cổng thanh toán VNPay với bảo mật chống gian lận đa tầng: xác thực chữ ký số HMAC-SHA512, đảm bảo tính Idempotency, và phát hiện tấn công giả mạo số tiền (Price/Amount Tampering).*
-> 3. *Xây dựng **Recommendation Engine** tự phát triển dựa trên thuật toán khai phá dữ liệu **FP-Growth (Frequent Pattern Tree)** để gợi ý các sản phẩm thường được mua cùng (Frequently Bought Together) từ dữ liệu giao dịch thực tế.*
-> 4. *Phân quyền nghiêm ngặt theo vai trò (RBAC) cho Khách hàng - Nhân viên - Quản trị viên, có bảo vệ quyền sở hữu dữ liệu đơn hàng (Ownership Check) và chống brute-force bằng thuật toán Token Bucket (Bucket4j).*
-> 5. *Hệ thống có bộ test tự động toàn diện gồm **76 testcases** kiểm thử toàn bộ luồng nghiệp vụ từ kho, thanh toán, khuyến mãi đến bảo mật."*
+> 3. *Hệ thống **Cá nhân hóa người dùng đa tầng (Hybrid Personalization Engine)** tự phát triển dựa trên thuật toán khai phá dữ liệu **FP-Growth (Frequent Pattern Tree)** từ dữ liệu đơn hàng kết hợp với hành vi xem sản phẩm (Product Views) và fallback sản phẩm xu hướng cho khách vãng lai.*
+> 4. *Tích hợp **Smart Chatbot Consultant (ToiToi Chan)** trực tuyến 24/7 hỗ trợ tư vấn mô hình anime theo từ khóa, giải đáp chính sách và tra cứu trạng thái đơn hàng theo thời gian thực.*
+> 5. *Hệ thống xác thực linh hoạt: Hỗ trợ cả mật khẩu truyền thống và **Đăng nhập Email OTP 6 số bảo mật** tự động kích hoạt tài khoản mới (Passwordless Onboarding).*
+> 6. *Kiến trúc Clean Code chuẩn mực, toàn bộ components giao diện đều được module hóa (< 200 dòng), đi kèm bộ test tự động toàn diện gồm **86 testcases (100% xanh)** phủ kín backend."*
 
 ---
 
@@ -95,22 +96,55 @@
     + Chỉ Admin/Staff mới có quyền duyệt tất cả đơn, còn Customer chỉ xem và thao tác trên đơn hàng do chính họ tạo.
   - Tích hợp `RateLimitFilter` (Bucket4j) ngăn chặn tấn công từ chối dịch vụ (DoS) hoặc brute-force vào các endpoint nhạy cảm như `/api/auth/login`, `/api/promotions/validate`.
 
-### 5. Chất lượng Code & Kiểm thử tự động (76 Testcases Xanh 100%)
-- Hệ thống đạt **76 testcases** tự động phủ kín các phân hệ:
+### 5. Xác thực không mật khẩu (Passwordless Authentication với Email OTP)
+- **Vấn đề thực tế**: Khách hàng trẻ mua đồ chơi anime rất ngại phải nhớ mật khẩu phức tạp hoặc thủ tục đăng ký dài dòng, dẫn đến tỷ lệ rời bỏ (Drop-off Rate) cao khi thanh toán.
+- **Giải pháp**:
+  - Triển khai luồng đăng nhập nhanh bằng mã OTP 6 số gửi qua Email:
+    + Sinh mã OTP ngẫu nhiên bằng `SecureRandom`.
+    + Cache OTP với TTL 5 phút, tự động dọn dẹp khi hết hạn hoặc sau khi xác thực thành công.
+    + Cơ chế **Auto-Provisioning**: Nếu email chưa có trong hệ thống, backend tự động khởi tạo User mới với vai trò `ROLE_CUSTOMER`, tạo giỏ hàng rỗng và phát hành JWT Token trong cùng một transaction.
+  - Test tự động: `EmailOtpFlowTest` (5 testcases kiểm thử send OTP, verify đúng/sai, hết hạn, và tự tạo user mới).
+
+### 6. Trợ lý ảo tư vấn thông minh (Smart Consultant Chatbot - ToiToi Chan)
+- **Vấn đề thực tế**: Khách hàng có nhu cầu tư vấn mô hình anime (VD: Gundam tỷ lệ nào phù hợp cho người mới, chính sách vận chuyển hàng dễ vỡ ra sao, kiểm tra tiến độ đơn hàng).
+- **Giải pháp**:
+  - Xây dựng module Chatbot với bộ phân tích ý định (Intent Classifier):
+    + `STORE_POLICY`: Trả lời ngay chính sách miễn phí vận chuyển cho đơn từ 500k, chính sách đổi trả 7 ngày nếu hộp móp méo, cam kết 100% chính hãng (Bandai, Good Smile).
+    + `ORDER_TRACKING`: Tự động nhận biết trạng thái đăng nhập của người dùng để điều hướng tra cứu đơn hàng theo thời gian thực.
+    + `PRODUCT_INQUIRY`: Phân tích từ khóa anime (Gundam, One Piece, Naruto, Frieren, Dragon Ball, Nendoroid...) và truy vấn các mô hình tương ứng kèm giá, hình ảnh và link xem chi tiết.
+    + `GREETING / DEFAULT`: Chào hỏi thân thiện phong cách anime và gợi ý các sản phẩm xu hướng đang hot trong tuần.
+  - Test tự động: `ChatbotServiceTest` (4 testcases kiểm thử chào hỏi, chính sách, tra cứu đơn, gợi ý sản phẩm).
+
+### 7. Hệ thống Cá nhân hóa người dùng Đa tầng (Hybrid Personalization Engine)
+- **Vấn đề thực tế**: Người dùng đã mua hoặc vừa xem mô hình thuộc series nào sẽ muốn thấy các sản phẩm liên quan đến series đó trên trang chủ thay vì các sản phẩm ngẫu nhiên.
+- **Giải pháp**:
+  - Xây dựng thuật toán chấm điểm sản phẩm (`ScoredProduct`) kết hợp:
+    + Trọng số 70% từ luật FP-Growth (dựa trên các đơn hàng đã đặt).
+    + Trọng số 30% từ lịch sử xem sản phẩm gần nhất (`ProductView`).
+    + Loại trừ các sản phẩm đã mua để tránh gợi ý trùng lặp.
+    + Fallback mượt mà sang danh mục Top Trending cho khách vãng lai hoặc tài khoản mới mà không gây lỗi 401/403.
+  - Frontend hiển thị feed **"Dành riêng cho bạn"** với AI Sparkle badge nổi bật trên trang chủ.
+
+### 8. Chất lượng Code & Kiểm thử tự động (86 Testcases Xanh 100%)
+- Toàn bộ backend đạt **86 testcases** tự động phủ kín 100% các phân hệ:
   - `InventoryStockServiceTest`: Kiểm tra concurrency lock, reserve, commit, release, out of stock.
   - `PaymentServiceCustomerFlowTest`: Kiểm tra thành công, thất bại, và phát hiện can thiệp số tiền VNPay.
   - `PromotionValidationServiceTest`: Kiểm tra validation mã voucher, hết hạn, chưa bắt đầu, hết lượt, không đạt giá trị tối thiểu, chiết khấu tối đa.
-  - `CommunityCustomerFlowTest`: Kiểm tra bình luận, đánh giá sao (chỉ người đã mua mới được vote), like/unlike, staff phản hồi.
+  - `CommunityCustomerFlowTest`: Kiểm tra bình luận, đánh giá sao, like/unlike.
   - `FPGrowthCoreTest`: Kiểm thử thuật toán khai phá cây FP-Tree.
+  - `EmailOtpFlowTest`: Kiểm tra sinh mã OTP, xác thực, tự tạo user mới.
+  - `ChatbotServiceTest`: Kiểm tra phân loại intent, gợi ý mô hình anime, chính sách shop.
+  - `ProductRecommendationCustomerFlowTest`: Kiểm tra gợi ý FP-Growth và cá nhân hóa người dùng.
   - `OrderControllerOwnershipTest`, `CategoryControllerRbacTest`, `AdminGovernanceControllerTest`: Kiểm tra an ninh phân quyền.
+- **Frontend Clean Architecture**: Tách triệt để các file lớn (> 500 dòng) như `ProductDetailPage.jsx`, `CheckoutPage.jsx`, `Home.jsx` thành các sub-components độc lập (< 150-200 dòng), đặt đúng các thư mục domain/feature.
 
 ---
 
 ## IV. KỊCH BẢN LIVE DEMO TRONG 5 PHÚT (DEMO SCRIPT)
 
-### Bước 1: Giới thiệu giao diện khách hàng & Trải nghiệm tìm kiếm (1 phút)
-- Mở trang chủ `http://localhost:5173`: Show danh mục sản phẩm đồ chơi/anime, banner khuyến mãi động, thanh tìm kiếm thông minh, lọc theo giá và trạng thái còn hàng.
-- Vào chi tiết một sản phẩm: Chỉ ra phần **"Sản phẩm thường mua cùng"** được tính toán bởi thuật toán **FP-Growth** dựa trên lịch sử mua hàng thật.
+### Bước 1: Giới thiệu giao diện khách hàng & Cá nhân hóa AI (1 phút)
+- Mở trang chủ `http://localhost:5173`: Show danh mục sản phẩm anime, banner động, và mục **"Dành riêng cho bạn" (Cá nhân hóa AI)** tự động gợi ý sản phẩm phù hợp.
+- Trải nghiệm Trợ lý Chatbot **ToiToi Chan**: Bấm vào bong bóng chat góc dưới màn hình, hỏi nhanh *"Shop có freeship không?"* hoặc *"Gợi ý gundam hot"* -> Chatbot phản hồi tức thì kèm thẻ sản phẩm trực quan.
 
 ### Bước 2: Demo Giỏ hàng & Áp dụng Voucher Khuyến mãi (1 phút)
 - Thêm sản phẩm vào giỏ hàng, mở Drawer giỏ hàng.

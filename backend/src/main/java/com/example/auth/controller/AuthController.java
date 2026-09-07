@@ -6,6 +6,9 @@ import com.example.auth.dto.RegisterRequest;
 import com.example.common.dto.ApiResponse;
 import com.example.auth.dto.AuthResponse;
 import com.example.auth.service.AuthService;
+import com.example.auth.dto.SendEmailOtpRequest;
+import com.example.auth.dto.VerifyEmailOtpRequest;
+import com.example.auth.service.EmailOtpService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final EmailOtpService emailOtpService;
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
@@ -28,6 +32,18 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(ApiResponse.success("Login successful", response));
+    }
+
+    @PostMapping("/email/send-otp")
+    public ResponseEntity<ApiResponse<Void>> sendEmailOtp(@Valid @RequestBody SendEmailOtpRequest request) {
+        emailOtpService.sendOtp(request.getEmail());
+        return ResponseEntity.ok(ApiResponse.success("Mã xác nhận OTP đã được gửi đến email của bạn", null));
+    }
+
+    @PostMapping("/email/verify-otp")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyEmailOtp(@Valid @RequestBody VerifyEmailOtpRequest request) {
+        AuthResponse response = emailOtpService.verifyOtp(request.getEmail(), request.getOtp());
+        return ResponseEntity.ok(ApiResponse.success("Đăng nhập bằng Email thành công", response));
     }
 
     @PostMapping("/refresh")

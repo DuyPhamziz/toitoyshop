@@ -9,6 +9,7 @@ import com.example.product.service.ProductVariantService;
 import com.example.product.service.ProductViewTrackingService;
 import com.example.recommendation.controller.PublicRecommendationController;
 import com.example.recommendation.repository.ProductRecommendationRepository;
+import com.example.recommendation.service.EnhancedRecommendationService;
 import com.example.security.AccessControlService;
 import com.example.security.JwtFilter;
 import jakarta.servlet.FilterChain;
@@ -55,6 +56,8 @@ class ProductRecommendationCustomerFlowTest {
     private AccessControlService accessControlService;
     @MockBean
     private ProductRecommendationRepository recommendationRepository;
+    @MockBean
+    private EnhancedRecommendationService enhancedRecommendationService;
     @MockBean
     private JwtFilter jwtFilter;
 
@@ -127,5 +130,32 @@ class ProductRecommendationCustomerFlowTest {
                 .andExpect(jsonPath("$.message").value("Khong tim thay"))
                 .andExpect(jsonPath("$.data.content").isArray())
                 .andExpect(jsonPath("$.data.content").isEmpty());
+    }
+
+    @Test
+    void tcKh05_personalizedRecommendation_guestAndUser() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID recId = UUID.randomUUID();
+
+        when(accessControlService.getCurrentUserId()).thenReturn(userId);
+        when(enhancedRecommendationService.getPersonalizedRecommendations(eq(userId), eq(8)))
+                .thenReturn(List.of(new EnhancedRecommendationService.ScoredProduct(recId, 0.95)));
+        when(productService.getProductById(recId.toString()))
+                .thenReturn(ProductResponse.builder().id(recId.toString()).name("Gundam Barbatos").build());
+
+        // Logged-in user gets personalized results
+        mockMvc.perform(get("/recommendations/personalized").param("limit", "8"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].name").value("Gundam Barbatos"));
+
+        // Guest user falls back to home recommendations smoothly without 401
+        when(accessControlService.getCurrentUserId()).thenReturn(null);
+        when(recommendationRepository.findHomeRecommendationsLite(any(PageRequest.class)))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/recommendations/personalized").param("limit", "8"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 }

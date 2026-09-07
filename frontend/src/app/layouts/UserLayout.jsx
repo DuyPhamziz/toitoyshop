@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import FooterLayout from "../../components/layout/footer/Footer";
 import SiteHeader from "../../components/layout/header/SiteHeader";
+import ChatbotWidget from "../../features/chatbot/components/ChatbotWidget";
 
 export default function UserLayout() {
   return (
@@ -10,6 +11,8 @@ export default function UserLayout() {
         <Outlet />
       </main>
       <FooterLayout />
+      <ChatbotWidget />
     </div>
   );
 }
+

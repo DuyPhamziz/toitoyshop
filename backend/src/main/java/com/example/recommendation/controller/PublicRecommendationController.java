@@ -4,6 +4,8 @@ import com.example.common.dto.ApiResponse;
 import com.example.product.dto.ProductResponse;
 import com.example.product.service.ProductService;
 import com.example.recommendation.repository.ProductRecommendationRepository;
+import com.example.recommendation.service.EnhancedRecommendationService;
+import com.example.security.AccessControlService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -25,6 +27,8 @@ public class PublicRecommendationController {
 
     private final ProductRecommendationRepository recommendationRepository;
     private final ProductService productService;
+    private final EnhancedRecommendationService enhancedRecommendationService;
+    private final AccessControlService accessControlService;
 
     /**
      * GET /api/products/{productId}/recommendations
@@ -96,5 +100,47 @@ public class PublicRecommendationController {
             log.error("Failed to load home recommendations", ex);
             return ApiResponse.success(List.of());
         }
+    }
+
+    /**
+     * GET /api/recommendations/personalized
+     * Personalized recommendations: If user is authenticated, uses FP-Growth (orders) + Views;
+     * if guest or empty history, seamlessly falls back to trending home recommendations.
+     */
+    @GetMapping({"/recommendations/personalized", "/public/recommendations/personalized"})
+    public ApiResponse<List<ProductResponse>> getPersonalizedRecommendations(
+            @RequestParam(defaultValue = "8") int limit
+    ) {
+        try {
+            UUID currentUserId = null;
+            try {
+                currentUserId = accessControlService.getCurrentUserId();
+            } catch (Exception ignored) {}
+
+            if (currentUserId != null && enhancedRecommendationService != null) {
+                List<EnhancedRecommendationService.ScoredProduct> scored =
+                        enhancedRecommendationService.getPersonalizedRecommendations(currentUserId, limit);
+                if (scored != null && !scored.isEmpty()) {
+                    List<ProductResponse> products = scored.stream()
+                            .map(sp -> {
+                                try {
+                                    return productService.getProductById(sp.productId().toString());
+                                } catch (Exception e) {
+                                    return null;
+                                }
+                            })
+                            .filter(Objects::nonNull)
+                            .toList();
+                    if (!products.isEmpty()) {
+                        return ApiResponse.success("Personalized recommendations", products);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Personalized recommendations fallback triggered: {}", e.getMessage());
+        }
+
+        // Seamless fallback for guest or users without enough interactions
+        return getHomeRecommendations(limit);
     }
 }

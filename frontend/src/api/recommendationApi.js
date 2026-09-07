@@ -23,8 +23,8 @@ export const getHomeRecommendations = (limit = 8) => {
  * @param {number} limit
  * @returns {Promise<{data: Product[]}>}
  */
-export const getPersonalizedRecommendations = (limit = 10) => {
-  return apiClient.get(`/recommendations/me?limit=${limit}`);
+export const getPersonalizedRecommendations = (limit = 8) => {
+  return apiClient.get(`/recommendations/personalized?limit=${limit}`);
 };
 
 /**

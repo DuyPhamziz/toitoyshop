@@ -11,3 +11,11 @@ export const login = (credentials) => {
 
     return response;
 };
+
+export const sendEmailOtp = (email) => {
+    return api.post("/auth/email/send-otp", { email });
+};
+
+export const verifyEmailOtp = (email, otp) => {
+    return api.post("/auth/email/verify-otp", { email, otp });
+};
