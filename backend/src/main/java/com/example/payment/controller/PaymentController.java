@@ -1,7 +1,10 @@
 package com.example.payment.controller;
 
+import com.example.order.entity.Order;
+import com.example.order.repository.OrderRepository;
 import com.example.payment.dto.PaymentStatusResponse;
 import com.example.payment.service.PaymentService;
+import com.example.payment.service.VietQRService;
 import com.example.security.AccessControlService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +25,33 @@ import java.util.UUID;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final VietQRService vietQRService;
+    private final OrderRepository orderRepository;
     private final AccessControlService accessControlService;
+
+    /**
+     * GET /payments/vietqr/{orderId}
+     * Generates a VietQR quick payment code for bank transfer.
+     */
+    @GetMapping("/payments/vietqr/{orderId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<VietQRService.VietQRInfoResponse> getVietQRPayment(
+            @PathVariable("orderId") String orderIdStr) {
+        
+        if (!accessControlService.canAccessOrderUserId(orderIdStr)) {
+            throw new AccessDeniedException("You can only access VietQR for your own orders");
+        }
+
+        UUID orderId = UUID.fromString(orderIdStr);
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
+
+        double amount = order.getTotal() != null ? order.getTotal().doubleValue() : 0.0;
+        long shortNumericId = Math.abs(orderId.getMostSignificantBits() % 1_000_000L);
+
+        VietQRService.VietQRInfoResponse response = vietQRService.generateQR(shortNumericId, amount);
+        return ResponseEntity.ok(response);
+    }
 
     /**
      * POST /payments/vnpay/create
@@ -36,6 +65,7 @@ public class PaymentController {
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserDetails userDetails,
             HttpServletRequest request) {
+
 
         String orderIdStr = body.get("orderId");
         if (orderIdStr == null || orderIdStr.isBlank()) {

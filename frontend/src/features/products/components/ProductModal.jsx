@@ -1,4 +1,5 @@
 import { formatCurrency } from "../../../shared/utils/formatters";
+import { resolveProductImageUrl, getProductFallbackImage } from "../../../shared/utils/imageUtils";
 import { X, Heart, ShoppingCart, Package, Shield, Truck, Star, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -82,7 +83,7 @@ export default function ProductModal({ product, onClose }) {
     product.currentPrice,
     finalPrice
   );
-  const imageSrc = selectedVariant?.imageUrl || selectedVariant?.imageUrls?.[0] || product.imageUrl || product.image || "/images/placeholder.svg";
+  const imageSrc = resolveProductImageUrl(product, selectedVariant?.imageUrl || selectedVariant?.imageUrls?.[0]);
 
   const handleAddToCart = () => {
     if (isOutOfStock) {
@@ -200,7 +201,7 @@ export default function ProductModal({ product, onClose }) {
             <LazyImage
               src={imageSrc}
               alt={product.name}
-              placeholder="/images/placeholder.svg"
+              placeholder={getProductFallbackImage(product)}
               className={`modal-image ${imageLoaded ? "is-loaded" : "is-loading"}`}
               onLoad={() => setImageLoaded(true)}
             />

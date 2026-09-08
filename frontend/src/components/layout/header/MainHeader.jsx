@@ -9,13 +9,13 @@ import {
   X,
   ChevronDown,
   Sparkles,
-  Bell,
-  Store,
+  Grid,
 } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../../../app/providers/useApp";
 import { searchProducts } from "../../../features/products/api/productApi";
+import { getCategories } from "../../../features/products/api/categoryApi";
 import { API_BASE_URL } from "../../../app/axiosInstance";
 
 const primaryMenuItems = [
@@ -32,10 +32,20 @@ const MainHeader = forwardRef(function MainHeader({ offsetTop = 0 }, ref) {
   const [suggestions, setSuggestions] = useState([]);
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [categories, setCategories] = useState([]);
   const blurTimerRef = useRef(null);
   const searchAbortRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    getCategories()
+      .then((res) => {
+        const list = Array.isArray(res) ? res : (res?.data ?? []);
+        setCategories(Array.isArray(list) ? list.filter((c) => c.isActive !== false) : []);
+      })
+      .catch(() => setCategories([]));
+  }, []);
 
   const handleNavigate = (path) => {
     navigate(path);
@@ -101,42 +111,61 @@ const MainHeader = forwardRef(function MainHeader({ offsetTop = 0 }, ref) {
     if (!isSuggestionsOpen || !searchQuery.trim()) return null;
     return (
       <div
-        className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg"
+        className="absolute right-0 top-full z-[100] mt-2 w-[420px] max-w-[90vw] md:w-[480px] overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl divide-y divide-gray-100 animate-fade-in-down"
         onMouseDown={(e) => e.preventDefault()}
       >
         {isSearching ? (
-          <div className="flex items-center gap-2 px-4 py-3 text-sm text-gray-500">
+          <div className="flex items-center gap-2 px-4 py-4 text-sm text-gray-500">
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-            Đang tìm...
+            <span>Đang tìm kiếm sản phẩm...</span>
           </div>
         ) : suggestions.length > 0 ? (
-          suggestions.map((product) => (
-            <button
-              key={product.id || product.name}
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); handleSelectSuggestion(product); }}
-              className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-gray-50"
-            >
-              <div className="flex items-center gap-3">
-                {product.imageUrl && (
-                  <img src={product.imageUrl} alt="" className="w-10 h-10 object-cover rounded-lg" />
-                )}
-                <div>
-                  <span className="block font-medium text-gray-900">{product.name}</span>
-                  <span className="block text-xs text-gray-500">{product.category?.name}</span>
+          <div className="max-h-[380px] overflow-y-auto divide-y divide-gray-50">
+            {suggestions.map((product) => (
+              <button
+                key={product.id || product.name}
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); handleSelectSuggestion(product); }}
+                className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-blue-50/60"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  {product.imageUrl ? (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      className="h-12 w-12 shrink-0 rounded-xl border border-gray-100 object-cover bg-gray-50"
+                    />
+                  ) : (
+                    <div className="h-12 w-12 shrink-0 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500 font-bold text-xs">
+                      ToyToi
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-gray-900 group-hover:text-blue-600 transition">
+                      {product.name}
+                    </p>
+                    <p className="truncate text-xs text-gray-400 mt-0.5">
+                      {product.category?.name || "Đồ chơi cao cấp"}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <span className="whitespace-nowrap text-sm font-semibold text-blue-600">
-                {product.price ? `${Number(product.price).toLocaleString("vi-VN")} đ` : ""}
-              </span>
-            </button>
-          ))
+
+                <div className="shrink-0 text-right pl-2">
+                  <span className="text-sm font-bold text-blue-600 block">
+                    {product.price ? `${Number(product.price).toLocaleString("vi-VN")} đ` : ""}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
         ) : (
-          <div className="px-4 py-6 text-center text-gray-500">
+          <div className="px-4 py-8 text-center text-gray-500">
             <Search className="mx-auto mb-2 h-8 w-8 text-gray-300" />
-            <p>Không tìm thấy sản phẩm nào.</p>
+            <p className="text-sm font-medium text-gray-700">Không tìm thấy sản phẩm nào phù hợp.</p>
+            <p className="text-xs text-gray-400 mt-1">Thử tìm kiếm với từ khóa khác xem sao</p>
           </div>
         )}
+
         <button
           type="button"
           onMouseDown={(e) => {
@@ -145,9 +174,9 @@ const MainHeader = forwardRef(function MainHeader({ offsetTop = 0 }, ref) {
             const keyword = searchQuery.trim();
             navigate(keyword ? `/products?q=${encodeURIComponent(keyword)}` : "/products");
           }}
-          className="w-full border-t border-gray-100 bg-gray-50 px-4 py-3 text-center font-medium text-blue-600 transition hover:bg-gray-100"
+          className="w-full bg-gray-50 px-4 py-3 text-center text-xs font-bold text-blue-600 transition hover:bg-blue-100/70"
         >
-          Xem tất cả kết quả →
+          Xem tất cả kết quả cho "{searchQuery.trim()}" →
         </button>
       </div>
     );
@@ -178,19 +207,76 @@ const MainHeader = forwardRef(function MainHeader({ offsetTop = 0 }, ref) {
 
           {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1">
-            {primaryMenuItems.map((item) => (
+            <button
+              onClick={() => handleNavigate("/")}
+              className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 ${
+                location.pathname === "/"
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-blue-600"
+              }`}
+            >
+              Trang chủ
+            </button>
+
+            <button
+              onClick={() => handleNavigate("/products")}
+              className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 ${
+                location.pathname === "/products" && !location.search.includes("categoryId")
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-blue-600"
+              }`}
+            >
+              Cửa hàng
+            </button>
+
+            {/* Category Dropdown */}
+            <div className="relative group">
               <button
-                key={item.path}
-                onClick={() => handleNavigate(item.path)}
-                className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 ${
-                  location.pathname === item.path
-                    ? "bg-blue-600 text-white shadow-md"
-                    : "text-gray-600 hover:bg-gray-100 hover:text-blue-600"
-                }`}
+                type="button"
+                className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-blue-600 transition-all duration-200"
               >
-                {item.label}
+                <Grid size={16} className="text-blue-600" />
+                <span>Danh mục</span>
+                <ChevronDown size={14} className="text-gray-400 group-hover:text-blue-600 transition-transform group-hover:rotate-180" />
               </button>
-            ))}
+              <div className="invisible absolute left-0 top-full z-[100] mt-1.5 w-60 rounded-2xl border border-gray-100 bg-white py-2 shadow-xl opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100">
+                {categories.length > 0 ? (
+                  categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => handleNavigate(`/products?categoryId=${cat.id}`)}
+                      className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition"
+                    >
+                      <span>{cat.name}</span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-4 py-2.5 text-xs text-gray-400">Tất cả sản phẩm</p>
+                )}
+              </div>
+            </div>
+
+            <button
+              onClick={() => handleNavigate("/collections")}
+              className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 ${
+                location.pathname === "/collections"
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-blue-600"
+              }`}
+            >
+              Bộ sưu tập
+            </button>
+
+            <button
+              onClick={() => handleNavigate("/promotions")}
+              className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-200 ${
+                location.pathname === "/promotions"
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-gray-600 hover:bg-gray-100 hover:text-blue-600"
+              }`}
+            >
+              Khuyến mãi
+            </button>
           </nav>
 
           {/* Search bar */}
@@ -279,7 +365,7 @@ const MainHeader = forwardRef(function MainHeader({ offsetTop = 0 }, ref) {
                     </div>
                     {isStaff && (
                       <button
-                        onClick={() => { navigate("/staff/products"); setUserMenuOpen(false); }}
+                        onClick={() => { navigate("/staff/dashboard"); setUserMenuOpen(false); }}
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-gray-600 transition hover:bg-gray-50"
                       >
                         <Package size={18} className="text-blue-600" /> Quản lý cửa hàng

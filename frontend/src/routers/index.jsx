@@ -106,6 +106,14 @@ export function createAppRouter() {
           ...lazyRoute(() => import('../features/auth/pages/RegisterPage')),
         },
         {
+          path: '/forgot-password',
+          ...lazyRoute(() => import('../features/auth/pages/ForgotPasswordPage')),
+        },
+        {
+          path: '/reset-password',
+          ...lazyRoute(() => import('../features/auth/pages/ResetPasswordPage')),
+        },
+        {
           path: '*',
           ...lazyRoute(() => import('../pages/common/NotFound')),
         },

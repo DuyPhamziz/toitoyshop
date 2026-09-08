@@ -95,6 +95,19 @@ public class ProductController {
         return ResponseEntity.ok(ApiResponse.success(products));
     }
 
+    /**
+     * GET /api/products/search/suggestions?q=gundam&limit=6
+     * Live search autocomplete suggestions
+     */
+    @GetMapping("/search/suggestions")
+    public ResponseEntity<ApiResponse<List<com.example.product.dto.ProductSuggestionDto>>> getSearchSuggestions(
+            @RequestParam(name = "q", defaultValue = "") String query,
+            @RequestParam(defaultValue = "6") int limit) {
+        List<com.example.product.dto.ProductSuggestionDto> suggestions = productService.getSearchSuggestions(query, Math.min(limit, 10));
+        return ResponseEntity.ok(ApiResponse.success(suggestions));
+    }
+
+
     @PostMapping
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<ApiResponse<ProductResponse>> createProduct(

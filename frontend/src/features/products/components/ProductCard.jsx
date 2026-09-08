@@ -2,6 +2,7 @@ import { useCallback, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, Heart, ShoppingCart, Star, Check } from "lucide-react";
 import { formatCurrency } from "../../../shared/utils/formatters";
+import { resolveProductImageUrl, handleImageError } from "../../../shared/utils/imageUtils";
 import { useApp } from "../../../app/providers/useApp";
 import ProductModal from "./ProductModal";
 import PromotionBadge from "./PromotionBadge";
@@ -59,7 +60,7 @@ const ProductCard = ({ product = {}, onQuickView: externalQuickView }) => {
     product.variant?.price,
     finalPrice
   );
-  const imageSrc = product.imageUrl || product.image || "/images/placeholder.svg";
+  const imageSrc = resolveProductImageUrl(product);
 
   // Load promotions for this product with request deduplication and retry
   useEffect(() => {
@@ -168,130 +169,152 @@ const ProductCard = ({ product = {}, onQuickView: externalQuickView }) => {
     }
   }, [product, addToCart, isOutOfStock]);
 
-  const starCount = Math.min(5, Math.max(1, Math.round(product.rating || 4)));
+  const discountPercent =
+    basePrice > finalPrice ? Math.round(((basePrice - finalPrice) / basePrice) * 100) : 0;
+
+  const starCount = Math.min(5, Math.max(1, Math.round(product.rating || 4.5)));
+  const categoryName = product.category?.name || product.category || "Mô hình Anime";
 
   return (
     <>
-      <div className="product-card group relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-        <div className="relative h-48 overflow-hidden bg-gray-100 sm:h-52">
+      <div className="product-card group relative flex flex-col h-full overflow-hidden rounded-2xl border border-slate-100/90 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl">
+        {/* Top Image Section */}
+        <div className="relative aspect-square w-full overflow-hidden bg-gradient-to-b from-slate-50/80 to-slate-100/60">
           <img
             src={imageSrc}
             alt={product.name}
             loading="lazy"
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              e.currentTarget.src = "/images/placeholder.svg";
-            }}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+            onError={(e) => handleImageError(e, product)}
+            className="h-full w-full object-contain p-2.5 transition-transform duration-500 group-hover:scale-105"
           />
 
-          {/* Category badge */}
-          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-gray-700 shadow-sm">
-            {product.category?.name || product.category || "Đồ chơi"}
-          </span>
+          {/* Discount Badge */}
+          {discountPercent > 0 && (
+            <span className="absolute left-2.5 top-2.5 z-10 rounded-lg bg-gradient-to-r from-red-500 to-rose-600 px-2 py-0.5 text-[11px] font-black text-white shadow-sm">
+              -{discountPercent}%
+            </span>
+          )}
 
-          {/* Wishlist button */}
+          {/* Wishlist Button */}
           <button
             onClick={handleWishlistClick}
-            className={`absolute right-3 top-3 rounded-full p-2 shadow-sm transition ${
+            className={`absolute right-2.5 top-2.5 z-10 rounded-full p-2 shadow-sm transition-all duration-200 ${
               isWishlisted
-                ? "bg-pink-500 text-white"
-                : "bg-white/95 text-gray-400 hover:bg-pink-500 hover:text-white"
+                ? "bg-rose-500 text-white shadow-rose-200"
+                : "bg-white/90 text-slate-400 hover:bg-rose-500 hover:text-white"
             }`}
             title="Yêu thích"
           >
-            <Heart size={15} fill={isWishlisted ? "currentColor" : "none"} />
+            <Heart size={14} fill={isWishlisted ? "currentColor" : "none"} />
           </button>
 
           {/* Promotion badge */}
           {promotions.length > 0 && (
-            <div className="absolute bottom-2 left-2">
+            <div className="absolute bottom-2 left-2 z-10">
               <PromotionBadge promotions={promotions} />
             </div>
           )}
 
           {/* Quick view & Add to cart on hover */}
-          <div className="absolute inset-0 z-20 flex items-end justify-center gap-2 bg-gradient-to-t from-black/50 via-transparent to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+          <div className="absolute inset-0 z-20 flex items-end justify-center gap-2 bg-gradient-to-t from-black/60 via-black/20 to-transparent p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
             <button
               onClick={handleViewClick}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/95 py-2 text-xs font-bold text-slate-800 shadow-md backdrop-blur-sm transition hover:bg-white hover:text-indigo-600"
             >
               <Eye size={14} /> Xem nhanh
             </button>
             <button
               onClick={handleCartClick}
               disabled={isOutOfStock}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold shadow-md transition ${
                 isOutOfStock
-                  ? "cursor-not-allowed bg-gray-300 text-gray-500"
+                  ? "cursor-not-allowed bg-slate-300 text-slate-500"
                   : "bg-blue-600 text-white hover:bg-blue-700"
               }`}
             >
-              <ShoppingCart size={14} /> {isOutOfStock ? "Hết hàng" : "Thêm vào giỏ"}
+              <ShoppingCart size={14} /> {isOutOfStock ? "Hết hàng" : "Mua ngay"}
             </button>
           </div>
         </div>
 
-        <div className="p-4">
-          <h3 className="mb-2 line-clamp-2 text-sm font-bold leading-snug text-gray-900 sm:text-[15px]">
-            <button
-              type="button"
-              onClick={() => navigate(`/products/${product.id}`)}
-              className="text-left hover:text-blue-600"
-            >
-              {product.name}
-            </button>
-          </h3>
+        {/* Info Body Section */}
+        <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
+          <div>
+            {/* Category Pill */}
+            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">
+              {categoryName}
+            </span>
 
-          {/* Rating */}
-          <div className="mb-2.5 flex items-center gap-1.5">
-            <div className="flex gap-0.5">
-              {[...Array(5)].map((_, i) => (
-                <Star
-                  key={i}
-                  size={13}
-                  className={i < starCount ? "fill-orange-400 text-orange-400" : "fill-gray-200 text-gray-200"}
-                />
-              ))}
+            {/* Title (fixed 2-line height for 100% vertical symmetry across cards) */}
+            <h3 className="h-10 text-sm font-bold leading-snug text-slate-800 line-clamp-2 hover:text-blue-600 transition-colors">
+              <button
+                type="button"
+                onClick={() => navigate(`/products/${product.id}`)}
+                className="text-left leading-snug hover:text-blue-600"
+              >
+                {product.name}
+              </button>
+            </h3>
+
+            {/* Rating and Reviews */}
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <div className="flex gap-0.5">
+                {[...Array(5)].map((_, i) => (
+                  <Star
+                    key={i}
+                    size={12}
+                    className={i < starCount ? "fill-amber-400 text-amber-400" : "fill-slate-200 text-slate-200"}
+                  />
+                ))}
+              </div>
+              <span className="text-[11px] font-medium text-slate-400">({product.reviews || 0})</span>
             </div>
-            <span className="text-[11px] text-gray-500">({product.reviews || 0})</span>
+
+            {/* Price Section */}
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-base sm:text-lg font-black text-blue-600">
+                {formatCurrency(finalPrice)}
+              </span>
+              {basePrice > finalPrice && (
+                <span className="text-xs font-medium text-slate-400 line-through">
+                  {formatCurrency(basePrice)}
+                </span>
+              )}
+            </div>
+
+            {/* Stock status indicator */}
+            <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>{isOutOfStock ? "Tạm hết hàng" : `Còn ${stockQuantity} sản phẩm`}</span>
+              {!isOutOfStock && stockQuantity <= 5 && (
+                <span className="text-amber-600 font-bold">⚡ Sắp hết!</span>
+              )}
+            </div>
           </div>
 
-          {/* Price */}
-          <div className="mb-4 flex items-baseline gap-2">
-            <span className="text-lg font-extrabold text-blue-600">{formatCurrency(finalPrice)}</span>
-            {basePrice > finalPrice && (
-              <span className="text-xs text-gray-400 line-through">{formatCurrency(basePrice)}</span>
-            )}
+          {/* Bottom Action Button (always pinned to bottom) */}
+          <div className="mt-3.5 pt-1">
+            <button
+              onClick={handleCartClick}
+              disabled={isOutOfStock}
+              className={`flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs sm:text-sm font-bold transition-all duration-200 shadow-sm ${
+                cartAdded
+                  ? "bg-emerald-600 text-white shadow-emerald-200"
+                  : isOutOfStock
+                    ? "cursor-not-allowed bg-slate-100 text-slate-400"
+                    : "bg-blue-600 text-white shadow-blue-200 hover:bg-blue-700 hover:shadow-md active:scale-98"
+              }`}
+            >
+              {cartAdded ? (
+                <>
+                  <Check size={16} /> Đã thêm vào giỏ!
+                </>
+              ) : (
+                <>
+                  <ShoppingCart size={15} /> {isOutOfStock ? "Hết hàng" : "Thêm vào giỏ"}
+                </>
+              )}
+            </button>
           </div>
-
-          {/* Stock status */}
-          <p className="mb-4 text-xs font-medium text-gray-500">
-            {isOutOfStock ? "Tạm hết hàng" : `Còn ${stockQuantity} sản phẩm`}
-          </p>
-
-          {/* Add to cart button */}
-          <button
-            onClick={handleCartClick}
-            disabled={isOutOfStock}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 ${
-              cartAdded
-                ? "bg-green-500 text-white"
-                : isOutOfStock
-                  ? "cursor-not-allowed bg-gray-200 text-gray-500"
-                  : "bg-blue-600 text-white shadow-md hover:bg-blue-700 hover:shadow-lg"
-            }`}
-          >
-            {cartAdded ? (
-              <>
-                <Check size={16} /> Đã thêm!
-              </>
-            ) : (
-              <>
-                <ShoppingCart size={16} /> {isOutOfStock ? "Hết hàng" : "Thêm vào giỏ"}
-              </>
-            )}
-          </button>
         </div>
       </div>
 

@@ -67,6 +67,19 @@ public class Order {
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
 
+    @Column(name = "return_reason", columnDefinition = "TEXT")
+    private String returnReason;
+
+    @Column(name = "return_images", columnDefinition = "TEXT")
+    private String returnImages;
+
+    @Column(name = "return_staff_note", columnDefinition = "TEXT")
+    private String returnStaffNote;
+
+    @Column(name = "refund_amount", precision = 15, scale = 2)
+    @Builder.Default
+    private java.math.BigDecimal refundAmount = java.math.BigDecimal.ZERO;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();

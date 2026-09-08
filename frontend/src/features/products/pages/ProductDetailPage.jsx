@@ -19,6 +19,7 @@ import { useApp } from "../../../app/providers/useApp";
 import ProductCard from "../components/ProductCard";
 import RelatedProducts from "../../../shared/components/RelatedProducts";
 import { API_BASE_URL } from "../../../app/axiosInstance";
+import { getProductFallbackImage } from "../../../shared/utils/imageUtils";
 
 import ProductGallery from "../components/detail/ProductGallery";
 import ProductPurchaseSection from "../components/detail/ProductPurchaseSection";
@@ -193,8 +194,10 @@ export default function ProductDetailPage() {
       : product?.imageUrl || product?.image
         ? [product.imageUrl || product.image]
         : [];
-    const merged = [...fromVariant, ...fromProduct].filter(Boolean);
-    return merged.length ? merged : ["/images/placeholder.svg"];
+    const merged = [...fromVariant, ...fromProduct]
+      .filter(Boolean)
+      .filter((u) => !u.includes("placeholder.svg") && !u.includes("placeholder-blur.svg"));
+    return merged.length ? merged : [getProductFallbackImage(product)];
   }, [selectedVariant, product]);
 
   const finalPrice = pickDisplayPrice(
@@ -230,6 +233,9 @@ export default function ProductDetailPage() {
 
   const resolveApiUrl = (url) => {
     if (!url) return null;
+    if (url.startsWith("/images/") || url.startsWith("/assets/") || url.startsWith("data:") || url.startsWith("blob:")) {
+      return url;
+    }
     try {
       new URL(url);
       return url;

@@ -78,19 +78,41 @@ public class BannerImageStorageService {
         if (fileName == null || fileName.isBlank()) {
             throw new IllegalArgumentException("File name is required");
         }
-        Path basePath = resolveWriteBasePath();
-        Path resolvedPath = basePath.resolve(fileName).normalize();
-        if (!resolvedPath.startsWith(basePath)) {
+        for (Path basePath : resolveBasePathCandidates()) {
+            Path candidate = basePath.resolve(fileName).normalize();
+            if (!candidate.startsWith(basePath)) {
+                continue;
+            }
+            if (Files.exists(candidate)) {
+                return candidate;
+            }
+        }
+        Path fallbackBase = resolveWriteBasePath();
+        Path resolvedPath = fallbackBase.resolve(fileName).normalize();
+        if (!resolvedPath.startsWith(fallbackBase)) {
             throw new IllegalArgumentException("Invalid file path");
         }
         return resolvedPath;
     }
 
-    private Path resolveWriteBasePath() {
+    private Set<Path> resolveBasePathCandidates() {
         Path configuredPath = Paths.get(bannerImagesDir);
         if (configuredPath.isAbsolute()) {
-            return configuredPath.toAbsolutePath().normalize();
+            return Set.of(configuredPath.toAbsolutePath().normalize());
         }
-        return Paths.get("").toAbsolutePath().normalize().resolve(configuredPath).normalize();
+
+        Path cwd = Paths.get("").toAbsolutePath().normalize();
+        Path primary = cwd.resolve(configuredPath).normalize();
+        Path backendRelative = cwd.resolve("backend").resolve(configuredPath).normalize();
+
+        java.util.Set<Path> candidates = new java.util.LinkedHashSet<>();
+        candidates.add(primary);
+        candidates.add(backendRelative);
+        return candidates;
+    }
+
+    private Path resolveWriteBasePath() {
+        return resolveBasePathCandidates().iterator().next();
     }
 }
+

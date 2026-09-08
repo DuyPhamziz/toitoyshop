@@ -35,6 +35,9 @@ import com.example.recommendation.service.RecommendationMiningCoordinator;
 import com.example.security.AccessControlService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.example.wallet.service.WalletService;
+import com.example.email.service.EmailService;
+import com.example.common.util.VmFormatUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -71,17 +74,23 @@ public class OrderServiceImpl implements OrderService {
     private static final String STATUS_DELIVERED = "DELIVERED";
     private static final String STATUS_CANCELLED = "CANCELLED";
     private static final String STATUS_COMPLETED = "COMPLETED";
+    private static final String STATUS_RETURN_REQUESTED = "RETURN_REQUESTED";
+    private static final String STATUS_RETURN_APPROVED = "RETURN_APPROVED";
+    private static final String STATUS_RETURN_REJECTED = "RETURN_REJECTED";
+    private static final String STATUS_REFUNDED = "REFUNDED";
 
     private static final Set<String> ALL_STATUSES = Set.of(
             STATUS_PENDING, STATUS_PENDING_PAYMENT, STATUS_PAID,
             STATUS_CONFIRMED, STATUS_PROCESSING,
             STATUS_SHIPPED, STATUS_DELIVERED,
-            STATUS_CANCELLED, STATUS_COMPLETED
+            STATUS_CANCELLED, STATUS_COMPLETED,
+            STATUS_RETURN_REQUESTED, STATUS_RETURN_APPROVED,
+            STATUS_RETURN_REJECTED, STATUS_REFUNDED
     );
 
     /** Immutable statuses — once reached, order can no longer be modified or deleted. */
     private static final Set<String> IMMUTABLE_STATUSES = Set.of(
-            STATUS_COMPLETED, STATUS_CANCELLED
+            STATUS_COMPLETED, STATUS_CANCELLED, STATUS_REFUNDED
     );
 
     /**
@@ -89,6 +98,7 @@ public class OrderServiceImpl implements OrderService {
      * Key = current status, Value = set of statuses it can transition TO.
      * 
      * Linh hoạt hơn: cho phép jump multiple steps (vd: PENDING có thể → PROCESSING trực tiếp)
+     * Return flow: DELIVERED/COMPLETED → RETURN_REQUESTED → RETURN_APPROVED/RETURN_REJECTED → REFUNDED
      */
     private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = Map.ofEntries(
             Map.entry(STATUS_PENDING,           Set.of(STATUS_CONFIRMED, STATUS_PROCESSING, STATUS_SHIPPED, STATUS_CANCELLED)),
@@ -97,9 +107,13 @@ public class OrderServiceImpl implements OrderService {
             Map.entry(STATUS_CONFIRMED,         Set.of(STATUS_PROCESSING, STATUS_SHIPPED, STATUS_CANCELLED)),
             Map.entry(STATUS_PROCESSING,        Set.of(STATUS_SHIPPED, STATUS_DELIVERED, STATUS_CANCELLED)),
             Map.entry(STATUS_SHIPPED,           Set.of(STATUS_DELIVERED, STATUS_COMPLETED, STATUS_CANCELLED)),
-            Map.entry(STATUS_DELIVERED,         Set.of(STATUS_COMPLETED)),
+            Map.entry(STATUS_DELIVERED,         Set.of(STATUS_COMPLETED, STATUS_RETURN_REQUESTED)),
+            Map.entry(STATUS_COMPLETED,         Set.of(STATUS_RETURN_REQUESTED)),
+            Map.entry(STATUS_RETURN_REQUESTED,  Set.of(STATUS_RETURN_APPROVED, STATUS_RETURN_REJECTED)),
+            Map.entry(STATUS_RETURN_APPROVED,   Set.of(STATUS_REFUNDED)),
+            Map.entry(STATUS_RETURN_REJECTED,   Set.of()),
             Map.entry(STATUS_CANCELLED,         Set.of()),
-            Map.entry(STATUS_COMPLETED,         Set.of())
+            Map.entry(STATUS_REFUNDED,          Set.of())
     );
     
     private final OrderRepository orderRepository;
@@ -117,6 +131,8 @@ public class OrderServiceImpl implements OrderService {
     private final PromotionService promotionService;
     private final RecommendationMiningCoordinator recommendationMiningCoordinator;
     private final NotificationRepository notificationRepository;
+    private final WalletService walletService;
+    private final EmailService emailService;
     
     @Override
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -520,6 +536,24 @@ public class OrderServiceImpl implements OrderService {
 
         restoreStockOnCancellation(order);
 
+        // AUTO-REFUND: Nếu đơn đã thanh toán VNPay, hoàn tiền vào ví
+        boolean hasSuccessfulPayment = paymentRepository
+                .existsByOrderIdAndStatusIgnoreCase(order.getId(), "SUCCESS");
+        if (hasSuccessfulPayment && order.getTotal() != null && order.getTotal().compareTo(java.math.BigDecimal.ZERO) > 0) {
+            try {
+                walletService.refundOrder(
+                        order.getUser().getId(),
+                        order.getId(),
+                        order.getTotal(),
+                        "Hoàn tiền hủy đơn hàng #" + order.getId().toString().substring(0, 8)
+                );
+                log.info("Auto-refunded {} to wallet for cancelled order {}", order.getTotal(), order.getId());
+            } catch (Exception ex) {
+                log.error("Failed to auto-refund wallet for order {}: {}", order.getId(), ex.getMessage());
+                // Don't block cancellation — refund can be processed manually
+            }
+        }
+
         order.setStatus(STATUS_CANCELLED);
         Order updated = orderRepository.save(order);
         createOrderStatusNotification(updated, STATUS_CANCELLED);
@@ -546,6 +580,22 @@ public class OrderServiceImpl implements OrderService {
                 .isRead(false)
                 .build();
         notificationRepository.save(notification);
+
+        // Send email notification (async, non-blocking)
+        try {
+            String userEmail = order.getUser().getEmail();
+            if (userEmail != null && !userEmail.isBlank()) {
+                String totalFormatted = VmFormatUtils.formatVndSymbol(order.getTotal());
+                emailService.sendOrderStatusUpdateEmail(
+                        userEmail,
+                        order.getId().toString(),
+                        normalized,
+                        totalFormatted
+                );
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to send order status email for order {}: {}", order.getId(), ex.getMessage());
+        }
     }
 
     @Override
@@ -570,6 +620,124 @@ public class OrderServiceImpl implements OrderService {
         triggerRecommendationRefresh("confirmReceived:" + updated.getId());
         return mapToResponse(updated);
     }
+
+    @Override
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public OrderResponse requestReturn(String orderId, com.example.order.dto.ReturnOrderRequest request) {
+        Order order = findOrderOrThrow(orderId);
+        if (!accessControlService.canAccessOrderUserId(order.getUser().getId())) {
+            throw new AccessDeniedException("Access denied to this order");
+        }
+
+        String currentStatus = order.getStatus() == null ? "" : order.getStatus().trim().toUpperCase();
+        if (!STATUS_DELIVERED.equals(currentStatus) && !STATUS_COMPLETED.equals(currentStatus)) {
+            throw new BusinessException("RETURN_NOT_ALLOWED", "Chỉ có thể yêu cầu trả hàng cho đơn hàng đã giao thành công.");
+        }
+
+        order.setStatus(STATUS_RETURN_REQUESTED);
+        if (request != null) {
+            if (request.getReason() != null) {
+                order.setReturnReason(request.getReason());
+            }
+            if (request.getImageUrl() != null) {
+                order.setReturnImages(request.getImageUrl());
+            }
+        }
+        Order updated = orderRepository.save(order);
+        createOrderStatusNotification(updated, STATUS_RETURN_REQUESTED);
+        return mapToResponse(updated);
+    }
+
+    /**
+     * Staff duyệt yêu cầu trả hàng.
+     * Flow: RETURN_REQUESTED → RETURN_APPROVED → (auto) restock + refund → REFUNDED
+     */
+    @Override
+    @PreAuthorize("hasAnyRole('STAFF','MODERATOR','ADMIN')")
+    public OrderResponse approveReturn(String orderId, String staffNote) {
+        Order order = findOrderOrThrow(orderId);
+        String currentStatus = order.getStatus() == null ? "" : order.getStatus().trim().toUpperCase();
+
+        if (!STATUS_RETURN_REQUESTED.equals(currentStatus)) {
+            throw new BusinessException("INVALID_TRANSITION",
+                    "Chỉ có thể duyệt đơn hàng đang ở trạng thái RETURN_REQUESTED. Trạng thái hiện tại: " + currentStatus);
+        }
+
+        // 1. Set status to RETURN_APPROVED
+        order.setStatus(STATUS_RETURN_APPROVED);
+        if (staffNote != null && !staffNote.isBlank()) {
+            order.setReturnStaffNote(staffNote);
+        }
+
+        // 2. Restock: trả hàng về kho
+        List<OrderItem> items = orderItemRepository.findByOrderId(order.getId());
+        for (OrderItem item : items) {
+            if (item.getVariant() != null) {
+                try {
+                    inventoryStockService.increaseStock(item.getVariant().getId(), item.getQuantity(), null);
+                    log.info("Restocked {} units of variant {} for return of order {}",
+                            item.getQuantity(), item.getVariant().getId(), order.getId());
+                } catch (Exception ex) {
+                    log.error("Failed to restock variant {} for return of order {}: {}",
+                            item.getVariant().getId(), order.getId(), ex.getMessage());
+                    throw new BusinessException("RESTOCK_FAILED", "Không thể nhập lại kho. Vui lòng thử lại.");
+                }
+            }
+        }
+
+        // 3. Refund: hoàn tiền vào ví nếu đã thanh toán online
+        boolean hasSuccessfulPayment = paymentRepository
+                .existsByOrderIdAndStatusIgnoreCase(order.getId(), "SUCCESS");
+        java.math.BigDecimal refundAmount = order.getTotal() != null ? order.getTotal() : java.math.BigDecimal.ZERO;
+
+        if (hasSuccessfulPayment && refundAmount.compareTo(java.math.BigDecimal.ZERO) > 0) {
+            try {
+                walletService.refundReturn(
+                        order.getUser().getId(),
+                        order.getId(),
+                        refundAmount,
+                        "Hoàn tiền trả hàng đơn #" + order.getId().toString().substring(0, 8)
+                );
+                order.setRefundAmount(refundAmount);
+                log.info("Refunded {} to wallet for return of order {}", refundAmount, order.getId());
+            } catch (Exception ex) {
+                log.error("Failed to refund wallet for return of order {}: {}", order.getId(), ex.getMessage());
+                // Don't block approval — refund can be processed manually
+            }
+        }
+
+        // 4. Transition to REFUNDED
+        order.setStatus(STATUS_REFUNDED);
+        Order updated = orderRepository.save(order);
+        createOrderStatusNotification(updated, STATUS_REFUNDED);
+
+        return mapToResponse(updated);
+    }
+
+    /**
+     * Staff từ chối yêu cầu trả hàng.
+     */
+    @Override
+    @PreAuthorize("hasAnyRole('STAFF','MODERATOR','ADMIN')")
+    public OrderResponse rejectReturn(String orderId, String staffNote) {
+        Order order = findOrderOrThrow(orderId);
+        String currentStatus = order.getStatus() == null ? "" : order.getStatus().trim().toUpperCase();
+
+        if (!STATUS_RETURN_REQUESTED.equals(currentStatus)) {
+            throw new BusinessException("INVALID_TRANSITION",
+                    "Chỉ có thể từ chối đơn hàng đang ở trạng thái RETURN_REQUESTED. Trạng thái hiện tại: " + currentStatus);
+        }
+
+        order.setStatus(STATUS_RETURN_REJECTED);
+        if (staffNote != null && !staffNote.isBlank()) {
+            order.setReturnStaffNote(staffNote);
+        }
+        Order updated = orderRepository.save(order);
+        createOrderStatusNotification(updated, STATUS_RETURN_REJECTED);
+
+        return mapToResponse(updated);
+    }
+
     
     @Override
     @PreAuthorize("hasAnyRole('STAFF','MODERATOR','ADMIN')")

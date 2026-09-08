@@ -5,13 +5,14 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { getProductFallbackImage } from '../../utils/imageUtils';
 
 /**
  * LazyImage - Optimized image loading with:
  * - Lazy loading (Intersection Observer)
  * - Placeholder support (blur effect)
  * - WebP with fallback
- * - Error handling
+ * - Smart fallback error handling
  */
 export const LazyImage = React.forwardRef(
   (
@@ -19,18 +20,26 @@ export const LazyImage = React.forwardRef(
       src,
       srcWebp, // WebP version (can be smaller)
       alt,
-      placeholder = '/images/placeholder-blur.svg',
+      placeholder,
       width,
       height,
       className = '',
       onLoad,
       onError,
+      onClick,
     },
     ref
   ) => {
+    const fallbackImage = getProductFallbackImage(alt || src);
+    const initialPlaceholder = placeholder || fallbackImage;
     const [isLoaded, setIsLoaded] = useState(false);
-    const [imageSrc, setImageSrc] = useState(placeholder);
+    const [imageSrc, setImageSrc] = useState(initialPlaceholder);
     const [imageRef, setImageRef] = useState(null);
+
+    const resolvedTargetSrc =
+      src && !src.includes("placeholder.svg") && !src.includes("placeholder-blur.svg")
+        ? src
+        : fallbackImage;
 
     useEffect(() => {
       if (!imageRef) return;
@@ -42,17 +51,17 @@ export const LazyImage = React.forwardRef(
             // Use WebP if supported and available
             const testImg = new Image();
             testImg.onload = () => {
-              setImageSrc(srcWebp);
+              setImageSrc(srcWebp || resolvedTargetSrc);
             };
             testImg.onerror = () => {
-              setImageSrc(src);
+              setImageSrc(resolvedTargetSrc);
             };
             
             // Try loading WebP first
             if (srcWebp) {
               testImg.src = srcWebp;
             } else {
-              setImageSrc(src);
+              testImg.src = resolvedTargetSrc;
             }
 
             observer.unobserve(imageRef);
@@ -69,18 +78,17 @@ export const LazyImage = React.forwardRef(
       return () => {
         if (imageRef) observer.unobserve(imageRef);
       };
-    }, [imageRef, src, srcWebp]);
+    }, [imageRef, resolvedTargetSrc, srcWebp]);
 
     const handleLoad = () => {
       setIsLoaded(true);
       if (onLoad) onLoad();
     };
 
-    const handleError = () => {
-      if (onError) onError();
-      // Fallback: try loading the regular image if WebP fails
-      if (imageSrc === srcWebp && src !== srcWebp) {
-        setImageSrc(src);
+    const handleError = (e) => {
+      if (onError) onError(e);
+      if (imageSrc !== fallbackImage) {
+        setImageSrc(fallbackImage);
       }
     };
 
@@ -108,6 +116,7 @@ export const LazyImage = React.forwardRef(
         `}
         onLoad={handleLoad}
         onError={handleError}
+        onClick={onClick}
       />
     );
   }

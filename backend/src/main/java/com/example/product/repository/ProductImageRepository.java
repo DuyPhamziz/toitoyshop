@@ -24,12 +24,15 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     @Query("SELECT pi FROM ProductImage pi WHERE pi.variant.id IN :variantIds ORDER BY pi.isMain DESC, pi.createdAt ASC")
     List<ProductImage> findByVariantIdsOrderByIsMainDescCreatedAtAsc(@Param("variantIds") List<UUID> variantIds);
 
-        @Query("""
-                        select count(pi) > 0
-                        from ProductImage pi
-                        where pi.variant.product.id = :productId
-                            and pi.url is not null
-                            and trim(pi.url) <> ''
-                        """)
-        boolean existsNonBlankImageByProductId(@Param("productId") UUID productId);
+    @Query("SELECT pi FROM ProductImage pi WHERE pi.variant.product.id = :productId ORDER BY pi.isMain DESC, pi.createdAt ASC")
+    List<ProductImage> findByProductIdOrderByIsMainDescCreatedAtAsc(@Param("productId") UUID productId);
+
+    @Query("""
+            select count(pi) > 0
+            from ProductImage pi
+            where pi.variant.product.id = :productId
+                and pi.url is not null
+                and trim(pi.url) <> ''
+            """)
+    boolean existsNonBlankImageByProductId(@Param("productId") UUID productId);
 }

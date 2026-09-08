@@ -23,4 +23,6 @@ public interface ProductService {
     void updateCurrentPrice(String productId, java.math.BigDecimal newPrice);
     List<ProductResponse> getNewArrivals(int limit);
     List<ProductResponse> getBestSellers(int limit);
+    List<ProductSuggestionDto> getSearchSuggestions(String query, int limit);
 }
+

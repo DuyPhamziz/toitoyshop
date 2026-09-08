@@ -1,5 +1,6 @@
 import React from "react";
 import { Tag, Zap, Clock } from "lucide-react";
+import { resolveProductImageUrl, handleImageError } from "../../../../shared/utils/imageUtils";
 
 export default function ProductGallery({
   product,
@@ -8,18 +9,17 @@ export default function ProductGallery({
   onSelectImage,
   productPromotions = [],
 }) {
+  const currentImageSrc = resolveProductImageUrl(product, galleryImages[selectedImage]);
+
   return (
     <div className="space-y-3">
       {/* Main Image */}
       <div className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="aspect-square overflow-hidden bg-white">
           <img
-            src={galleryImages[selectedImage] || "/images/placeholder.svg"}
+            src={currentImageSrc}
             alt={product?.name || "Product image"}
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              e.currentTarget.src = "/images/placeholder.svg";
-            }}
+            onError={(e) => handleImageError(e, product)}
             className="h-full w-full cursor-zoom-in object-cover transition-transform duration-500 group-hover:scale-110"
           />
         </div>
@@ -28,25 +28,25 @@ export default function ProductGallery({
       {/* Thumbnails */}
       {galleryImages.length > 1 && (
         <div className="grid grid-cols-3 gap-3">
-          {galleryImages.map((image, index) => (
-            <button
-              key={`${image}-${index}`}
-              onClick={() => onSelectImage(index)}
-              className={`overflow-hidden rounded-xl border bg-white ${
-                selectedImage === index ? "border-blue-500" : "border-slate-200"
-              }`}
-            >
-              <img
-                src={image}
-                alt={`Preview ${index + 1}`}
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = "/images/placeholder.svg";
-                }}
-                className="h-24 w-full object-cover"
-              />
-            </button>
-          ))}
+          {galleryImages.map((image, index) => {
+            const thumbSrc = resolveProductImageUrl(product, image);
+            return (
+              <button
+                key={`${image}-${index}`}
+                onClick={() => onSelectImage(index)}
+                className={`overflow-hidden rounded-xl border bg-white ${
+                  selectedImage === index ? "border-blue-500" : "border-slate-200"
+                }`}
+              >
+                <img
+                  src={thumbSrc}
+                  alt={`Preview ${index + 1}`}
+                  onError={(e) => handleImageError(e, product)}
+                  className="h-24 w-full object-cover"
+                />
+              </button>
+            );
+          })}
         </div>
       )}
 

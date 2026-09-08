@@ -1,9 +1,10 @@
-﻿import { Swiper, SwiperSlide } from "swiper/react";
+import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation } from "swiper/modules";
 import { ChevronLeft, ChevronRight, Star, Flame } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import ProductModal from "../../features/products/components/ProductModal";
+import { resolveProductImageUrl, handleImageError } from "../../shared/utils/imageUtils";
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -49,9 +50,10 @@ export default function ProductSwiper({ products = [] }) {
               >
                 <div className="h-56 overflow-hidden bg-[#0F172A]">
                   <img
-                    src={item.imageUrl || "/images/placeholder.svg"}
+                    src={resolveProductImageUrl(item)}
                     alt={item.name}
                     loading="lazy"
+                    onError={(e) => handleImageError(e, item)}
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
                   />
                 </div>

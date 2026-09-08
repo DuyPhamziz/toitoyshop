@@ -22,6 +22,7 @@ import com.example.review.dto.CommentResponse;
 import com.example.review.service.CommunityService;
 import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,13 +40,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RestController
 @RequestMapping("/admin")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
 public class AdminGovernanceController {
 
     private final UserRepository userRepository;
@@ -59,9 +62,36 @@ public class AdminGovernanceController {
     private final RecommendationMiningCoordinator recommendationMiningCoordinator;
         private final ProductCleanupService productCleanupService;
     private final CommunityService communityService;
+    private final com.example.admin.service.ExcelExportService excelExportService;
+
+    @GetMapping("/reports/orders/export")
+    public ResponseEntity<org.springframework.core.io.InputStreamResource> exportOrdersExcel() {
+        java.io.ByteArrayInputStream in = excelExportService.exportOrdersCsv();
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.add("Content-Disposition", "attachment; filename=bao_cao_don_hang.csv");
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(new org.springframework.core.io.InputStreamResource(in));
+    }
+
+    @GetMapping("/reports/products/export")
+    public ResponseEntity<org.springframework.core.io.InputStreamResource> exportProductsExcel() {
+        java.io.ByteArrayInputStream in = excelExportService.exportProductsCsv();
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.add("Content-Disposition", "attachment; filename=bao_cao_san_pham.csv");
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(new org.springframework.core.io.InputStreamResource(in));
+    }
+
 
     @GetMapping("/users")
-        public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getUsers() {
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getUsers() {
         List<Map<String, Object>> users = userRepository.findAll().stream()
             .map(this::toUserAdminView)
             .toList();
@@ -310,6 +340,22 @@ public class AdminGovernanceController {
         OffsetDateTime toTime = parseDateEnd(endDate);
 
         Map<String, BigDecimal> grouped = new LinkedHashMap<>();
+        Set<UUID> countedOrderIds = new java.util.HashSet<>();
+
+        for (Order order : orderRepository.findAll()) {
+            if (order.getCreatedAt() == null || !withinRange(order.getCreatedAt(), fromTime, toTime)) {
+                continue;
+            }
+            if (isRevenueStatus(order.getStatus())) {
+                String bucket = groupDate(order.getCreatedAt(), groupBy);
+                BigDecimal amount = order.getTotal() == null ? BigDecimal.ZERO : order.getTotal();
+                grouped.put(bucket, grouped.getOrDefault(bucket, BigDecimal.ZERO).add(amount));
+                if (order.getId() != null) {
+                    countedOrderIds.add(order.getId());
+                }
+            }
+        }
+
         for (Payment payment : paymentRepository.findAll()) {
             OffsetDateTime paymentTime = payment.getPayTime() != null ? payment.getPayTime() : payment.getCreatedAt();
             if (paymentTime == null || !withinRange(paymentTime, fromTime, toTime)) {
@@ -318,9 +364,12 @@ public class AdminGovernanceController {
             if (!isRevenuePaymentStatus(payment.getStatus())) {
                 continue;
             }
+            if (payment.getOrder() != null && countedOrderIds.contains(payment.getOrder().getId())) {
+                continue;
+            }
             String bucket = groupDate(paymentTime, groupBy);
-            grouped.put(bucket, grouped.getOrDefault(bucket, BigDecimal.ZERO)
-                    .add(payment.getAmount() == null ? BigDecimal.ZERO : payment.getAmount()));
+            BigDecimal amount = payment.getAmount() == null ? BigDecimal.ZERO : payment.getAmount();
+            grouped.put(bucket, grouped.getOrDefault(bucket, BigDecimal.ZERO).add(amount));
         }
 
         List<Map<String, Object>> rows = grouped.entrySet().stream()
@@ -612,7 +661,9 @@ public class AdminGovernanceController {
             return false;
         }
         String normalized = status.trim().toUpperCase(Locale.ROOT);
-        return "DELIVERED".equals(normalized) || "COMPLETED".equals(normalized);
+        return "PAID".equals(normalized) || "CONFIRMED".equals(normalized)
+                || "PROCESSING".equals(normalized) || "SHIPPED".equals(normalized)
+                || "DELIVERED".equals(normalized) || "COMPLETED".equals(normalized);
     }
 
     private boolean isRevenuePaymentStatus(String status) {
@@ -687,15 +738,33 @@ public class AdminGovernanceController {
         if (value == null || value.isBlank()) {
             return null;
         }
-        LocalDate localDate = LocalDate.parse(value.trim());
-        return localDate.atStartOfDay().atOffset(ZoneOffset.UTC);
+        try {
+            String trimmed = value.trim();
+            if (trimmed.contains("T")) {
+                return OffsetDateTime.parse(trimmed);
+            }
+            LocalDate localDate = LocalDate.parse(trimmed);
+            return localDate.atStartOfDay().atOffset(ZoneOffset.UTC);
+        } catch (Exception e) {
+            log.warn("Failed to parse start date: {}", value, e);
+            return null;
+        }
     }
 
     private OffsetDateTime parseDateEnd(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
-        LocalDate localDate = LocalDate.parse(value.trim());
-        return localDate.plusDays(1).atStartOfDay().minusNanos(1).atOffset(ZoneOffset.UTC);
+        try {
+            String trimmed = value.trim();
+            if (trimmed.contains("T")) {
+                return OffsetDateTime.parse(trimmed);
+            }
+            LocalDate localDate = LocalDate.parse(trimmed);
+            return localDate.plusDays(1).atStartOfDay().minusNanos(1).atOffset(ZoneOffset.UTC);
+        } catch (Exception e) {
+            log.warn("Failed to parse end date: {}", value, e);
+            return null;
+        }
     }
 }

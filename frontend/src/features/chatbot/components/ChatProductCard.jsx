@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { resolveProductImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 
 const formatCurrency = (val) => {
   if (!val) return '0đ';
@@ -11,8 +12,10 @@ export const ChatProductCard = ({ product, onSelect }) => {
 
   const handleClick = () => {
     if (onSelect) onSelect();
-    navigate(`/product/${product.id}`);
+    navigate(`/products/${product.id}`);
   };
+
+  const imageSrc = resolveProductImageUrl(product);
 
   return (
     <div
@@ -20,18 +23,13 @@ export const ChatProductCard = ({ product, onSelect }) => {
       className="flex items-center gap-3 p-2 bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer group"
     >
       <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-50 flex-shrink-0 border border-slate-100">
-        {product.imageUrl ? (
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-slate-300 text-xs">
-            ToyToi
-          </div>
-        )}
+        <img
+          src={imageSrc}
+          alt={product.name}
+          onError={(e) => handleImageError(e, product)}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          loading="lazy"
+        />
       </div>
 
       <div className="flex-1 min-w-0">

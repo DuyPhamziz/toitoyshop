@@ -1,7 +1,9 @@
 package com.example.auth.service;
 
+import com.example.auth.dto.ForgotPasswordRequest;
 import com.example.auth.dto.LoginRequest;
 import com.example.auth.dto.RegisterRequest;
+import com.example.auth.dto.ResetPasswordRequest;
 import com.example.auth.dto.AuthResponse;
 
 public interface AuthService {
@@ -9,4 +11,7 @@ public interface AuthService {
     AuthResponse login(LoginRequest request);
     AuthResponse refreshToken(String refreshToken);
     void logout(String refreshToken);
+    void forgotPassword(ForgotPasswordRequest request);
+    void resetPassword(ResetPasswordRequest request);
 }
+

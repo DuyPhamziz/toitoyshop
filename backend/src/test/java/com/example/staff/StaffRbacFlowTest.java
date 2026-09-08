@@ -1,6 +1,7 @@
 package com.example.staff;
 
 import com.example.admin.controller.AdminGovernanceController;
+import com.example.admin.service.ExcelExportService;
 import com.example.auth.repository.RoleRepository;
 import com.example.auth.repository.UserRepository;
 import com.example.config.SecurityConfig;
@@ -63,6 +64,8 @@ class StaffRbacFlowTest {
     private CommunityService communityService;
     @MockBean
     private ProductCleanupService productCleanupService;
+    @MockBean
+    private ExcelExportService excelExportService;
     @MockBean
     private JwtFilter jwtFilter;
 

@@ -16,6 +16,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -34,6 +36,7 @@ public class EmailOtpServiceImpl implements EmailOtpService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final JavaMailSender mailSender;
 
     @Value("${app.jwt.refresh-expiration-ms:604800000}")
     private Long refreshTokenExpirationMs;
@@ -64,6 +67,17 @@ public class EmailOtpServiceImpl implements EmailOtpService {
         log.info("=================================================");
         log.info("[EMAIL-OTP] Mã OTP cho {}: {} (Hết hạn lúc {})", email, otp, expiry);
         log.info("=================================================");
+        
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(email);
+            message.setSubject("Mã OTP Đăng Nhập ToyToiShop");
+            message.setText("Xin chào,\n\nMã OTP của bạn là: " + otp + "\n\nMã này sẽ hết hạn sau " + OTP_VALID_MINUTES + " phút.\n\nTrân trọng,\nĐội ngũ ToyToiShop.");
+            mailSender.send(message);
+            log.info("Đã gửi email chứa mã OTP đến {}", email);
+        } catch (Exception e) {
+            log.error("Lỗi khi gửi email OTP đến {}: {}", email, e.getMessage());
+        }
     }
 
     @Override

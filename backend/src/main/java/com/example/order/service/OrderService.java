@@ -24,5 +24,9 @@ public interface OrderService {
     OrderResponse updateOrderStatus(String orderId, String status);
     OrderResponse cancelOrder(String orderId);
     OrderResponse confirmOrderReceived(String orderId);
+    OrderResponse requestReturn(String orderId, com.example.order.dto.ReturnOrderRequest request);
+    OrderResponse approveReturn(String orderId, String staffNote);
+    OrderResponse rejectReturn(String orderId, String staffNote);
     void deleteOrder(String orderId);
 }
+

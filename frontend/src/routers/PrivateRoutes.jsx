@@ -31,11 +31,11 @@ function BackofficeLanding() {
     const { isAdmin, isStaff } = useApp();
 
     if (isStaff) {
-        return <Navigate to="/staff/products" replace />;
+        return <Navigate to="/staff/dashboard" replace />;
     }
 
     if (isAdmin) {
-        return <Navigate to="/admin/users" replace />;
+        return <Navigate to="/admin/dashboard" replace />;
     }
 
     return <Navigate to="/" replace />;
@@ -155,7 +155,11 @@ const PrivateRoutes = [
         children: [
             {
                 index: true,
-                element: <Navigate to="/staff/products" replace />,
+                element: <Navigate to="/staff/dashboard" replace />,
+            },
+            {
+                path: "dashboard",
+                element: <RequireBackoffice><DashboardPage/></RequireBackoffice>,
             },
             {
                 path: "categories",

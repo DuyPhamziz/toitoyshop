@@ -90,6 +90,10 @@ class AdminGovernanceControllerTest {
     private CommunityService communityService;
 
     @MockBean
+    private com.example.admin.service.ExcelExportService excelExportService;
+
+
+    @MockBean
     private ProductCleanupService productCleanupService;
 
     @MockBean

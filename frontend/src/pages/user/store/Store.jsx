@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Filter, Grid, List, Star, ShoppingCart, TrendingUp } from "lucide-react";
 import { getProducts } from "../../../features/products/api/productApi";
 import { formatCurrency } from "../../../shared/utils/formatters";
+import { resolveProductImageUrl, getProductFallbackImage } from "../../../shared/utils/imageUtils";
 import { useApp } from "../../../app/providers/useApp";
 import ProductModal from "../../../features/products/components/ProductModal";
 import LazyImage from "../../../shared/components/Media/LazyImage";
@@ -210,9 +211,9 @@ export default function Store() {
                     {/* Image Container */}
                     <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200">
                       <LazyImage
-                        src={product.imageUrl}
+                        src={resolveProductImageUrl(product)}
                         alt={product.name}
-                        placeholder="/images/placeholder.svg"
+                        placeholder={getProductFallbackImage(product)}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 cursor-pointer"
                         onClick={() => handleOpenProduct(product)}
                       />

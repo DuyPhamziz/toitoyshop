@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -314,6 +315,29 @@ public class ProductServiceImpl implements ProductService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductSuggestionDto> getSearchSuggestions(String query, int limit) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        int effectiveLimit = Math.max(1, Math.min(limit, 10));
+        Page<Product> page = productRepository.searchActiveByKeywordOrSlug(query.trim(), PageRequest.of(0, effectiveLimit));
+
+
+        return page.getContent().stream().map(product -> {
+            ProductResponse resp = mapToResponseSafe(product);
+            return ProductSuggestionDto.builder()
+                    .id(product.getId())
+                    .name(product.getName())
+                    .categoryName(product.getCategory() != null ? product.getCategory().getName() : "Sản phẩm")
+                    .mainImage(resp != null ? resp.getImageUrl() : resolveFallbackProductImageUrl(product))
+                    .minPrice(resp != null && resp.getCurrentPrice() != null ? resp.getCurrentPrice() : BigDecimal.ZERO)
+                    .build();
+        }).toList();
+    }
+
+
     private Product findProductOrThrow(String productId) {
         Product product = productRepository.findById(UUID.fromString(productId))
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", productId));
@@ -332,7 +356,15 @@ public class ProductServiceImpl implements ProductService {
                     .filter(url -> url != null && !url.isBlank())
                     .toList()
                 : List.of();
-        String primaryImageUrl = !imageUrls.isEmpty() ? imageUrls.get(0) : product.getImageUrl();
+
+        if (imageUrls.isEmpty() && product.getId() != null) {
+            imageUrls = productImageRepository.findByProductIdOrderByIsMainDescCreatedAtAsc(product.getId()).stream()
+                    .map(ProductImage::getUrl)
+                    .filter(url -> url != null && !url.isBlank())
+                    .toList();
+        }
+
+        String primaryImageUrl = !imageUrls.isEmpty() ? imageUrls.get(0) : resolveFallbackProductImageUrl(product);
 
         // Resolve các trường formatted VND
         BigDecimal priceVal = product.getCurrentPrice() != null ? product.getCurrentPrice()
@@ -378,6 +410,55 @@ public class ProductServiceImpl implements ProductService {
                 .build();
     }
 
+    private String resolveFallbackProductImageUrl(Product product) {
+        if (product == null) return "/images/products/one-piece-logo.svg";
+        if (product.getImageUrl() != null && !product.getImageUrl().isBlank() && !product.getImageUrl().contains("placeholder")) {
+            return product.getImageUrl();
+        }
+        String text = (product.getSlug() != null ? product.getSlug() : "") + " "
+                + (product.getName() != null ? product.getName() : "") + " "
+                + (product.getCategory() != null ? product.getCategory().getName() + " " + product.getCategory().getSlug() : "");
+        String lower = text.toLowerCase(Locale.ROOT);
+
+        if (lower.contains("spy") || lower.contains("anya") || lower.contains("loid") || lower.contains("yor") || lower.contains("forger")) {
+            return "/images/products/spy-x-family-logo.svg";
+        }
+        if (lower.contains("demon") || lower.contains("kimetsu") || lower.contains("tanjiro") || lower.contains("nezuko") || lower.contains("rengoku") || lower.contains("diệt quỷ")) {
+            return "/images/products/demon-slayer-logo.svg";
+        }
+        if (lower.contains("chainsaw") || lower.contains("denji") || lower.contains("power") || lower.contains("pochita") || lower.contains("makima")) {
+            return "/images/products/chainsaw-man-figurine.jpg";
+        }
+        if (lower.contains("jujutsu") || lower.contains("jjk") || lower.contains("gojo") || lower.contains("sukuna") || lower.contains("yuji") || lower.contains("itadori")) {
+            return "/images/products/jujutsu-kaisen-logo.png";
+        }
+        if (lower.contains("piece") || lower.contains("luffy") || lower.contains("zoro") || lower.contains("hải tặc")) {
+            return "/images/products/one-piece-logo.svg";
+        }
+        if (lower.contains("naruto") || lower.contains("sasuke") || lower.contains("kakashi") || lower.contains("itachi")) {
+            return "/images/products/naruto-cosplay.jpg";
+        }
+        if (lower.contains("frieren") || lower.contains("fern") || lower.contains("stark")) {
+            return "/images/products/frieren-logo.png";
+        }
+        if (lower.contains("blue lock") || lower.contains("isagi") || lower.contains("nagi") || lower.contains("rin")) {
+            return "/images/products/blue-lock-logo.svg";
+        }
+        if (lower.contains("haikyuu") || lower.contains("hinata") || lower.contains("kageyama") || lower.contains("kenma")) {
+            return "/images/products/haikyuu-logo.png";
+        }
+        if (lower.contains("oshi no ko") || lower.contains("hoshino") || lower.contains("ai")) {
+            return "/images/products/oshi-no-ko-logo.svg";
+        }
+        if (lower.contains("ghibli") || lower.contains("totoro") || lower.contains("kiki") || lower.contains("vô diện") || lower.contains("no-face") || lower.contains("plush") || lower.contains("gấu bông")) {
+            return "/images/products/studio-ghibli.jpg";
+        }
+        if (lower.contains("manga") || lower.contains("truyện") || lower.contains("tập")) {
+            return "/images/products/manga-one-piece-vol-108.svg";
+        }
+        return "/images/products/one-piece-logo.svg";
+    }
+
     private int resolveTotalActiveStock(UUID productId) {
         if (productId == null) {
             return 0;
@@ -400,12 +481,14 @@ public class ProductServiceImpl implements ProductService {
 
     private ProductResponse buildFallbackResponse(Product product) {
         BigDecimal zero = BigDecimal.ZERO;
+        String fallbackImg = resolveFallbackProductImageUrl(product);
         return ProductResponse.builder()
                 .id(product.getId() != null ? product.getId().toString() : null)
                 .name(product.getName())
                 .description(product.getDescription())
-                .imageUrl(product.getImageUrl())
-                .imageUrls(List.of())
+                .imageUrl(fallbackImg)
+                .image(fallbackImg)
+                .imageUrls(List.of(fallbackImg))
                 .isActive(product.getIsActive() != null ? product.getIsActive() : true)
                 .stockQuantity(0)
                 .price(zero)

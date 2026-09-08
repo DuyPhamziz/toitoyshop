@@ -113,6 +113,16 @@ const adminSections = [
 
 const staffSections = [
   {
+    label: "Tổng quan",
+    items: [
+      {
+        title: "Tổng quan",
+        icon: <LayoutDashboard size={20} />,
+        path: "/staff/dashboard",
+      },
+    ],
+  },
+  {
     label: "Nghiệp vụ",
     items: [
       {

@@ -7,6 +7,7 @@ import { getMostLikedProducts, getTopRatedProducts } from "../../../api/communit
 import ProductModal from "../../../features/products/components/ProductModal";
 import HomeBanner from "../../../components/home/HomeBanner";
 import HomeTrustBadges from "../../../components/home/HomeTrustBadges";
+import HomeFlashSale from "../../../components/home/HomeFlashSale";
 import HomeNewArrivals from "../../../components/home/HomeNewArrivals";
 import HomeCategories from "../../../components/home/HomeCategories";
 import HomeBestSellers from "../../../components/home/HomeBestSellers";
@@ -132,26 +133,26 @@ export default function Home() {
   const handleQuickView = (product) => setQuickViewProduct(product);
 
   return (
-    <div className="min-h-screen bg-surface-primary">
-      {/* Hero Banner */}
+    <div className="min-h-screen bg-slate-50/50">
+      {/* 1. Hero Banner */}
       <HomeBanner banners={banners} products={products} />
 
-      {/* Trust Badges */}
+      {/* 2. Trust Badges */}
       <HomeTrustBadges />
 
-      {/* New Arrivals */}
-      <HomeNewArrivals
-        newArrivals={newArrivals}
+      {/* 3. Flash Sale (Hot Deals with Countdown) */}
+      <HomeFlashSale
+        products={products}
         loading={loading}
         onAddToCart={handleAddToCart}
         onAddToWishlist={handleAddToWishlist}
         onQuickView={handleQuickView}
       />
 
-      {/* Categories */}
+      {/* 4. Categories Capsule Grid */}
       <HomeCategories categories={categories} />
 
-      {/* Best Sellers */}
+      {/* 5. Best Sellers with Anime Series Tabs */}
       <HomeBestSellers
         bestSellerProducts={bestSellerProducts}
         products={products}
@@ -161,20 +162,29 @@ export default function Home() {
         onQuickView={handleQuickView}
       />
 
-      {/* Community Section: Top Rated & Most Liked */}
-      <HomeCommunitySection
-        topRatedProducts={topRatedProducts}
-        mostLikedProducts={mostLikedProducts}
-        products={products}
+      {/* 6. New Arrivals */}
+      <HomeNewArrivals
+        newArrivals={newArrivals}
+        loading={loading}
         onAddToCart={handleAddToCart}
         onAddToWishlist={handleAddToWishlist}
         onQuickView={handleQuickView}
       />
 
-      {/* Personalized AI Feed */}
+      {/* 7. Personalized AI Feed */}
       <HomePersonalizedFeed
         recommended={recommended}
         loading={recLoading}
+        onAddToCart={handleAddToCart}
+        onAddToWishlist={handleAddToWishlist}
+        onQuickView={handleQuickView}
+      />
+
+      {/* 8. Community Section: Top Rated & Most Liked */}
+      <HomeCommunitySection
+        topRatedProducts={topRatedProducts}
+        mostLikedProducts={mostLikedProducts}
+        products={products}
         onAddToCart={handleAddToCart}
         onAddToWishlist={handleAddToWishlist}
         onQuickView={handleQuickView}
@@ -192,3 +202,4 @@ export default function Home() {
     </div>
   );
 }
+

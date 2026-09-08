@@ -10,6 +10,7 @@ import com.example.auth.repository.RefreshTokenRepository;
 import com.example.auth.repository.RoleRepository;
 import com.example.auth.repository.UserRepository;
 import com.example.auth.service.AuthServiceImpl;
+import com.example.email.service.EmailService;
 import com.example.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,9 @@ class AuthServiceCustomerFlowTest {
     private JwtService jwtService;
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private EmailService emailService;
+
     @InjectMocks
     private AuthServiceImpl authService;
 
@@ -62,7 +66,8 @@ class AuthServiceCustomerFlowTest {
                 roleRepository,
                 refreshTokenRepository,
                 jwtService,
-                passwordEncoder
+                passwordEncoder,
+                emailService
         );
         ReflectionTestUtils.setField(authService, "refreshTokenExpirationMs", 604800000L);
     }

@@ -71,13 +71,6 @@ export default function Login() {
 
             <FormLogin />
 
-            {/* Social Login & Divider */}
-            <div className="my-8 flex items-center gap-4">
-              <div className="h-px flex-1 bg-gray-200" />
-              <span className="text-sm text-gray-500">hoặc</span>
-              <div className="h-px flex-1 bg-gray-200" />
-            </div>
-
             {/* Register link */}
             <p className="mt-8 text-center text-gray-600">
               Chưa có tài khoản?{" "}

@@ -1,4 +1,5 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { resolveProductImageUrl, handleImageError } from "../../../shared/utils/imageUtils";
 
 export default function CartItems({ cart, onDecrease, onIncrease, onRemove }) {
   return (
@@ -10,8 +11,9 @@ export default function CartItems({ cart, onDecrease, onIncrease, onRemove }) {
             className="flex gap-4 rounded-xl border border-gray-100 p-3 transition hover:border-gray-200 hover:bg-gray-50"
           >
             <img
-              src={item.imageUrl || "/images/placeholder.svg"}
+              src={resolveProductImageUrl(item)}
               alt={item.name}
+              onError={(e) => handleImageError(e, item)}
               className="h-24 w-24 rounded-xl object-cover"
             />
             <div className="flex flex-1 flex-col justify-between">

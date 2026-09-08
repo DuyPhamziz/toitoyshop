@@ -1,8 +1,9 @@
-﻿import React from "react";
+import React from "react";
 import { Heart, ShoppingBag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../../../app/providers/useApp";
 import LazyImage from "../../../shared/components/Media/LazyImage";
+import { resolveProductImageUrl, getProductFallbackImage } from "../../../shared/utils/imageUtils";
 import FavoritesRecommendations from "./FavoritesRecommendations";
 
 export default function Favorites() {
@@ -53,9 +54,9 @@ export default function Favorites() {
             <div key={product.id} className="neo-panel overflow-hidden rounded-2xl">
               <div className="relative aspect-square overflow-hidden bg-slate-100">
                 <LazyImage
-                  src={product.imageUrl}
+                  src={resolveProductImageUrl(product)}
                   alt={product.name}
-                  placeholder="/images/placeholder.svg"
+                  placeholder={getProductFallbackImage(product)}
                   className="h-full w-full object-cover transition hover:scale-110"
                 />
                 <button

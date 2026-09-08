@@ -1,8 +1,10 @@
 package com.example.auth.controller;
 
+import com.example.auth.dto.ForgotPasswordRequest;
 import com.example.auth.dto.LoginRequest;
 import com.example.auth.dto.RefreshTokenRequest;
 import com.example.auth.dto.RegisterRequest;
+import com.example.auth.dto.ResetPasswordRequest;
 import com.example.common.dto.ApiResponse;
 import com.example.auth.dto.AuthResponse;
 import com.example.auth.service.AuthService;
@@ -46,6 +48,18 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Đăng nhập bằng Email thành công", response));
     }
 
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+        return ResponseEntity.ok(ApiResponse.success("Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi đến email của bạn.", null));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(ApiResponse.success("Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.", null));
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<AuthResponse>> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         AuthResponse response = authService.refreshToken(request.getRefreshToken());
@@ -58,3 +72,4 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Logout successful", null));
     }
 }
+

@@ -90,6 +90,7 @@ public class SecurityConfig {
 
                     // Customer-only interactive endpoints (also allow STAFF and ADMIN)
                     .requestMatchers("/api/cart/**").hasRole("CUSTOMER")
+                    .requestMatchers("/wallet/**").hasRole("CUSTOMER")
                     // Public: /recommendations/home (trending/general) — permit before the role rule above
                         .requestMatchers(
                             new AntPathRequestMatcher("/recommendations/home", "GET"),
@@ -128,6 +129,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/payments/vnpay-return").permitAll()
                     .requestMatchers("/promotions/public", "/promotions/validate").permitAll()
                     .requestMatchers("/api/promotions/public", "/api/promotions/validate").permitAll()
+
+                        // Admin & Staff shared analytics/overview endpoints
+                        .requestMatchers("/admin/analytics/**", "/admin/system/overview", "/admin/reports/**", "/admin/recommendations/stats").hasAnyRole("STAFF", "ADMIN")
 
                         // Admin endpoints
                         .requestMatchers("/admin/**").hasRole("ADMIN")

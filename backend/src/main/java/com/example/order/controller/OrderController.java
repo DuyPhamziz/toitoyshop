@@ -185,6 +185,34 @@ public class OrderController {
         return ResponseEntity.ok(ApiResponse.success("Order cancelled successfully", response));
     }
 
+    @PostMapping("/{orderId}/return")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<ApiResponse<OrderResponse>> requestReturn(
+            @PathVariable String orderId,
+            @Valid @RequestBody com.example.order.dto.ReturnOrderRequest request) {
+        OrderResponse response = orderService.requestReturn(orderId, request);
+        return ResponseEntity.ok(ApiResponse.success("Yêu cầu trả hàng đã được ghi nhận", response));
+    }
+
+    @PostMapping("/{orderId}/return/approve")
+    @PreAuthorize("hasAnyRole('STAFF','MODERATOR','ADMIN')")
+    public ResponseEntity<ApiResponse<OrderResponse>> approveReturn(
+            @PathVariable String orderId,
+            @RequestParam(required = false) String staffNote) {
+        OrderResponse response = orderService.approveReturn(orderId, staffNote);
+        return ResponseEntity.ok(ApiResponse.success("Đã duyệt trả hàng và hoàn tiền", response));
+    }
+
+    @PostMapping("/{orderId}/return/reject")
+    @PreAuthorize("hasAnyRole('STAFF','MODERATOR','ADMIN')")
+    public ResponseEntity<ApiResponse<OrderResponse>> rejectReturn(
+            @PathVariable String orderId,
+            @RequestParam(required = false) String staffNote) {
+        OrderResponse response = orderService.rejectReturn(orderId, staffNote);
+        return ResponseEntity.ok(ApiResponse.success("Đã từ chối yêu cầu trả hàng", response));
+    }
+
+
     @DeleteMapping("/{orderId}")
     @PreAuthorize("hasRole('STAFF')")
     public ResponseEntity<ApiResponse<Void>> deleteOrder(

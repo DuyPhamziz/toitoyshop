@@ -1,5 +1,7 @@
 package com.example.auth.service;
 
+import com.example.auth.dto.ForgotPasswordRequest;
+import com.example.auth.dto.ResetPasswordRequest;
 import com.example.auth.entity.User;
 import com.example.auth.dto.LoginRequest;
 import com.example.auth.dto.RegisterRequest;
@@ -10,18 +12,24 @@ import com.example.auth.entity.Role;
 import com.example.auth.repository.RefreshTokenRepository;
 import com.example.auth.repository.RoleRepository;
 import com.example.auth.repository.UserRepository;
+import com.example.email.service.EmailService;
 import com.example.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -31,9 +39,69 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     @Value("${app.jwt.refresh-expiration-ms:604800000}") // 7 days default
     private Long refreshTokenExpirationMs;
+
+    private static final int RESET_TOKEN_VALID_MINUTES = 15;
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private final Map<String, ResetTokenEntry> passwordResetStorage = new ConcurrentHashMap<>();
+
+    private record ResetTokenEntry(String token, LocalDateTime expiryTime) {
+        boolean isExpired() {
+            return LocalDateTime.now().isAfter(expiryTime);
+        }
+    }
+
+    @Override
+    public void forgotPassword(ForgotPasswordRequest request) {
+        String email = normalizeEmail(request.getEmail());
+        if (email == null) {
+            throw new IllegalArgumentException("Email không hợp lệ");
+        }
+
+        userRepository.findByEmailAndDeletedFalse(email).ifPresent(user -> {
+            String token = String.format("%06d", RANDOM.nextInt(1_000_000));
+            LocalDateTime expiry = LocalDateTime.now().plusMinutes(RESET_TOKEN_VALID_MINUTES);
+
+            passwordResetStorage.put(email, new ResetTokenEntry(token, expiry));
+            log.info("[FORGOT-PASSWORD] Mã reset cho {}: {} (Hết hạn lúc {})", email, token, expiry);
+
+            emailService.sendPasswordResetEmail(email, token);
+        });
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String email = normalizeEmail(request.getEmail());
+        String token = request.getToken() != null ? request.getToken().trim() : "";
+
+        if (email == null || token.isBlank()) {
+            throw new BadCredentialsException("Email và mã xác thực không được để trống");
+        }
+
+        ResetTokenEntry entry = passwordResetStorage.get(email);
+        if (entry == null || entry.isExpired()) {
+            passwordResetStorage.remove(email);
+            throw new BadCredentialsException("Mã xác thực không hợp lệ hoặc đã hết hạn. Vui lòng gửi lại yêu cầu.");
+        }
+
+        if (!entry.token().equals(token)) {
+            throw new BadCredentialsException("Mã xác thực không chính xác");
+        }
+
+        User user = userRepository.findByEmailAndDeletedFalse(email)
+                .orElseThrow(() -> new BadCredentialsException("Không tìm thấy tài khoản"));
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        // Clear reset token after successful change
+        passwordResetStorage.remove(email);
+        log.info("[RESET-PASSWORD] Đổi mật khẩu thành công cho email: {}", email);
+    }
 
     @Override
     @Transactional
