@@ -1,0 +1,21 @@
+/* ProductCard Component Styles */
+/* Using Tailwind - minimal custom CSS needed */
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Smooth transitions */
+.product-card-enter {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.product-card-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 300ms, transform 300ms;
+}
