@@ -131,11 +131,23 @@ export default function Analytics() {
     };
   }, [period, mode, customFrom, customTo]);
 
+  // Auto-switch groupBy to month if date range is > 90 days
+  useEffect(() => {
+    if (mode === MODE.CUSTOM && customFrom && customTo) {
+      const diffTime = Math.abs(new Date(customTo) - new Date(customFrom));
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      if (diffDays > 90 && groupBy === "day") {
+        setGroupBy("month");
+      }
+    }
+  }, [mode, customFrom, customTo, groupBy]);
+
   const loadData = async () => {
     setLoading(true);
     try {
+      const summaryParams = mode === MODE.CUSTOM && customFrom && customTo ? dateParams : period;
       const [summaryData, revenue, top, sales, reviews, dailyData] = await Promise.all([
-        getAnalyticsSummary(period).catch(() => null),
+        getAnalyticsSummary(summaryParams).catch(() => null),
         getAnalyticsRevenue({ ...dateParams, group_by: groupBy }).catch(() => []),
         getAnalyticsTopProducts().catch(() => []),
         getAnalyticsProductSales().catch(() => []),

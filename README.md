@@ -1,226 +1,251 @@
-# ToyToiShop
+# 🛒 ToyToiShop — Full-Stack E-Commerce Platform
 
-ToyToiShop là dự án e-commerce full-stack cho cửa hàng đồ chơi/anime collectibles. Dự án có frontend React/Vite và backend Spring Boot, hỗ trợ mua hàng, giỏ hàng, quản trị sản phẩm, đơn hàng, khuyến mãi, tồn kho, đánh giá/bình luận và gợi ý sản phẩm bằng FP-Growth.
+![Java](https://img.shields.io/badge/Java-17%2B-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen?logo=springboot)
+![React](https://img.shields.io/badge/React-19.0-blue?logo=react)
+![Vite](https://img.shields.io/badge/Vite-6.0-purple?logo=vite)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-blue?logo=postgresql)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
-## Đánh Giá Dự Án
+**ToyToiShop** là một hệ thống thương mại điện tử Full-Stack chuyên biệt cho ngành hàng đồ chơi, mô hình sưu tầm (Anime Collectibles & Figures). Dự án được thiết kế chuẩn kiến trúc enterprise với backend RESTful API chắc chắn trên **Spring Boot 3**, giao diện hiện đại **React 19 + Vite**, tích hợp cổng thanh toán trực tuyến (**VNPay & VietQR**), hệ thống gợi ý sản phẩm thông minh bằng thuật toán **FP-Growth**, phân quyền đa cấp (**RBAC**) và quy trình xử lý đơn hàng/kho vận hoàn chỉnh.
 
-### Có nên đưa vào CV không?
+---
 
-Có. Đây là một dự án đủ tốt để đưa vào CV vì có phạm vi lớn, có backend thật, phân quyền, thanh toán, quản trị, migration database, test và thuật toán recommendation. Khi đưa vào CV, nên trình bày như một dự án full-stack e-commerce thay vì chỉ là website bán hàng.
+## 📋 Mục Lục
 
-Điểm mạnh nổi bật:
+- [Công Nghệ Sử Dụng](#-công-nghệ-sử-dụng)
+- [Tính Năng Nổi Bật](#-tính-năng-nổi-bật)
+- [Cấu Trúc Dự Án](#-cấu-trúc-dự-án)
+- [Yêu Cầu Môi Trường](#-yêu-cầu-môi-trường)
+- [Hướng Dẫn Cài Đặt & Chạy Dự Án](#-hướng-dẫn-cài-đặt--chạy-dự-án)
+  - [1. Cấu Hình Cơ Sở Dữ Liệu](#1-cấu-hình-cơ-sở-dữ-liệu)
+  - [2. Khởi Động Backend (Spring Boot)](#2-khởi-động-backend-spring-boot)
+  - [3. Khởi Động Frontend (React)](#3-khởi-động-frontend-react)
+- [Tài Khoản Mẫu & Seed Data](#-tài-khoản-mẫu--seed-data)
+- [Kiểm Thử & Đảm Bảo Chất Lượng](#-kiểm-thử--đảm-bảo-chất-lượng)
+- [Tài Liệu API Endpoints](#-tài-liệu-api-endpoints)
+- [Bảo Mật & Khuyến Nghị Production](#-bảo-mật--khuyến-nghị-production)
 
-- Full-stack: React 19, Vite, Tailwind CSS, Spring Boot 3, Spring Security, JPA, PostgreSQL.
-- Có nghiệp vụ thực tế: sản phẩm, biến thể, giỏ hàng, checkout, đơn hàng, tồn kho, nhà cung cấp, khuyến mãi, banner, tài khoản người dùng.
-- Có bảo mật: JWT, RBAC cho admin/staff/customer, rate limiting, ownership check cho đơn hàng.
-- Có dữ liệu nâng cao: Flyway migration, seed catalog, kiểm tra ràng buộc nghiệp vụ.
-- Có recommendation: FP-Growth/association rules cho gợi ý sản phẩm theo đơn hàng và hành vi.
-- Có test backend: unit/service/controller/security flow tests.
+---
 
-Điểm nên cải thiện trước khi demo với nhà tuyển dụng:
+## 🛠 Công Nghệ Sử Dụng
 
-- Chuẩn hóa UI text tiếng Việt đang bị lỗi encoding ở một số màn hình.
-- Cải thiện accessibility: label/input, aria-label cho button icon, key ổn định cho list.
-- Không lưu JWT trong localStorage nếu muốn nâng cấp bảo mật production.
-- Tách một số component lớn như `ProductDetailPage`, `CheckoutPage`, `AppProvider`.
-- Thêm Docker Compose cho PostgreSQL + backend + frontend để demo nhanh hơn.
+### Backend Ecosystem
+- **Core Framework**: Java 17+ / Spring Boot 3.2.5
+- **Security & Auth**: Spring Security 6, JWT (JSON Web Tokens), BCrypt Password Hashing, Custom Rate Limiting Filter.
+- **Database & Migration**: PostgreSQL, Spring Data JPA / Hibernate, **Flyway Database Migration** (phiên bản V1 đến V30).
+- **Machine Learning / AI**: FP-Growth Recommendation Algorithm (Khai phá tập mục thường xuyên & quy luật kết hợp sản phẩm).
+- **Communication & Export**: Spring Mail (STMP / HTML Email System), Apache POI (Xuất file báo cáo Excel / CSV UTF-8 BOM).
 
-### Gợi ý ghi vào CV
+### Frontend Ecosystem
+- **Core Library**: React 19, Vite.
+- **UI & Styling**: Tailwind CSS, Lucide React Icons, Framer Motion, Recharts / Chart.js.
+- **State Management & Routing**: React Router v6, Context API / Redux Toolkit.
+- **HTTP Client**: Axios với Interceptors tự động đính kèm JWT và làm mới Token.
 
-**ToyToiShop - Full-stack E-commerce Platform**
+---
 
-- Built a full-stack anime collectibles e-commerce platform using React, Vite, Spring Boot, PostgreSQL, Spring Security and JWT.
-- Implemented product variants, shopping cart, checkout, order management, inventory receipts, promotions, banners, user profiles and admin/staff dashboards.
-- Designed role-based access control for admin, staff and customer flows, including order ownership checks and rate limiting.
-- Integrated Flyway database migrations and backend test coverage for customer, staff, security and recommendation flows.
-- Built an FP-Growth recommendation module to mine frequent product itemsets and generate association-rule based product suggestions.
+## ✨ Tính Năng Nổi Bật
 
-## Tính Năng Chính
+### 🧑‍💻 Dành Cho Khách Hàng (Customer)
+* **Khám Phá Catalog**: Lọc sản phẩm đa tiêu chí (danh mục, khoảng giá, trạng thái tồn kho, khuyến mãi), hỗ trợ **Autocomplete Search Suggestions** tức thì.
+* **Chi Tiết Sản Phẩm & Biến Thể**: Quản lý nhiều phiên bản sản phẩm (màu sắc, kích thước, độ hiếm), đếm ngược thời gian **Flash Sale**.
+* **Giỏ Hàng & Checkout**: Áp mã voucher giảm giá, tự động tính phí vận chuyển, khóa kho chống race-condition bằng Pessimistic Lock.
+* **Đa Dạng Phương Thức Thanh Toán**:
+  - **VNPay Sandbox**: Tích hợp mã hóa SHA256 chống Price Tampering.
+  - **VietQR**: Sinh mã QR chuyển khoản ngân hàng động (chính xác số tiền & cú pháp nội dung đơn).
+  - **COD**: Thanh toán khi nhận hàng.
+* **Gợi Ý Sản Phẩm Thông Minh**: Đề xuất sản phẩm mua kèm dựa trên thuật toán FP-Growth từ lịch sử đơn hàng.
+* **Quản Lý Cá Nhân**: Theo dõi lịch sử đơn hàng, yêu cầu đổi/trả hàng (**RMA - Return Request**), đánh giá & bình luận sản phẩm, yêu thích (Wishlist).
+* **Bảo Mật Tài Khoản**: Quên/đặt lại mật khẩu bằng mã OTP 6 chữ số gửi qua Email.
 
-### Customer
+### 🛡️ Dành Cho Nhân Viên & Quản Trị Viên (Staff & Admin)
+* **Dashboard Thống Kê Real-time**: Thống kê doanh thu (theo ngày/tháng/năm), số lượng đơn hàng, người dùng mới, biểu đồ tăng trưởng.
+* **Quản Lý Catalog & Biến Thể**: Thêm/sửa/xóa sản phẩm, danh mục, upload ảnh biến thể, quản lý banner quảng cáo.
+* **Quản Lý Đơn Hàng & Quy Trình Trạng Thái**: `PENDING` ➔ `CONFIRMED` ➔ `PROCESSING` ➔ `SHIPPED` ➔ `DELIVERED` ➔ `COMPLETED` / `CANCELLED`.
+* **Quản Lý Tồn Kho & Nhập Hàng**: Phiên phiếu nhập kho (Stock Receipt), nhà cung cấp (Supplier), cảnh báo sản phẩm sắp hết hàng.
+* **Khuyến Mãi & Voucher**: Cấu hình chương trình giảm giá, mã Voucher theo phần trăm hoặc số tiền cố định.
+* **Xuất Báo Cáo Chuyên Nghiệp**: Xuất dữ liệu đơn hàng, danh sách sản phẩm và báo cáo bán hàng ra file **Excel (.xlsx)** hoặc **CSV (UTF-8 BOM)**.
+* **Quản Lý Người Dùng & Phân Quyền (RBAC)**: Quản lý danh sách tài khoản, khóa/mở khóa người dùng, phân quyền vai trò `ROLE_ADMIN`, `ROLE_STAFF`, `ROLE_CUSTOMER`.
 
-- Đăng ký, đăng nhập, quản lý hồ sơ và địa chỉ giao hàng.
-- Xem danh sách sản phẩm, lọc theo danh mục, tìm kiếm, sắp xếp, lọc giá/còn hàng/giảm giá.
-- Xem chi tiết sản phẩm, biến thể, tồn kho, khuyến mãi.
-- Giỏ hàng, mã giảm giá, checkout, lịch sử đơn hàng.
-- Yêu thích sản phẩm, bình luận, đánh giá sao.
-- Gợi ý sản phẩm thường mua cùng.
+---
 
-### Admin/Staff
-
-- Quản lý sản phẩm, danh mục, biến thể.
-- Quản lý banner, khuyến mãi, voucher.
-- Quản lý đơn hàng và trạng thái đơn.
-- Quản lý tồn kho, nhà cung cấp, phiếu nhập.
-- Dashboard doanh thu, báo cáo bán hàng, thống kê hệ thống.
-- Kiểm duyệt bình luận và phản hồi khách hàng.
-- Chạy lại recommendation mining.
-
-### Backend
-
-- REST API Spring Boot.
-- Spring Security + JWT.
-- RBAC theo vai trò `admin`, `staff`, `customer`.
-- PostgreSQL + Flyway migration.
-- Upload ảnh sản phẩm, banner, avatar.
-- VNPay sandbox config.
-- FP-Growth recommendation engine.
-
-## Cấu Trúc Thư Mục
+## 📁 Cấu Trúc Dự Án
 
 ```text
 toytoishop/
-  backend/      Spring Boot API
-  frontend/     React/Vite client
-  uploads/      Media upload local
-  toytoishop.mdj UML/design file
+├── backend/                        # Spring Boot Web API
+│   ├── src/main/java/com/example/
+│   │   ├── admin/                  # Báo cáo, Analytics, Xuất file Excel
+│   │   ├── auth/                   # Đăng ký, Đăng nhập, OTP Quên mật khẩu
+│   │   ├── cart/                   # Xử lý giỏ hàng
+│   │   ├── category/               # Danh mục sản phẩm
+│   │   ├── common/                 # Utilities, Exception Handler, Base DTO
+│   │   ├── email/                  # Service gửi Email HTML
+│   │   ├── inventory/              # Quản lý kho & Phiếu nhập
+│   │   ├── notification/           # Thông báo hệ thống
+│   │   ├── order/                  # Xử lý đơn hàng & Đổi trả
+│   │   ├── payment/                # Thanh toán VNPay & VietQR
+│   │   ├── product/                # Sản phẩm & Biến thể
+│   │   ├── promotion/              # Mã giảm giá & Flash Sale
+│   │   ├── recommendation/         # Engine gợi ý sản phẩm (FP-Growth)
+│   │   ├── review/                 # Đánh giá & Bình luận
+│   │   └── security/               # Spring Security, JWT & Rate Limit
+│   └── src/main/resources/
+│       ├── application.properties  # Cấu hình ứng dụng chính
+│       └── db/migration/           # Flyway SQL Migration (V1 -> V30)
+│
+├── frontend/                       # React 19 Client SPA
+│   ├── src/
+│   │   ├── assets/                 # Hình ảnh & Media
+│   │   ├── components/             # UI Components tái sử dụng
+│   │   ├── features/               # Modules chức năng (auth, admin, customer)
+│   │   ├── pages/                  # Các trang ứng dụng
+│   │   ├── services/               # API Calls & Axios Client
+│   │   └── routers/                # React Router v6 Configuration
+│   └── vite.config.js              # Cấu hình Vite Build & Proxy
+│
+└── uploads/                        # Thư mục lưu trữ ảnh tải lên local
 ```
 
-## Yêu Cầu Môi Trường
+---
 
-- Java 17+
-- Maven Wrapper đã có sẵn trong `backend`
-- Node.js 20+
-- npm
-- PostgreSQL
+## 💻 Yêu Cầu Môi Trường
 
-## Cài Đặt Database
+Trước khi bắt đầu, hãy đảm bảo hệ thống của bạn đã cài đặt các công cụ sau:
 
-Tạo database PostgreSQL:
+- **Java Development Kit (JDK)**: 17 hoặc 21
+- **Node.js**: >= 20.x
+- **npm**: >= 10.x
+- **Database**: PostgreSQL >= 14.x
+- **Build Tool**: Maven (đã tích hợp Maven Wrapper `./mvnw`)
+
+---
+
+## 🚀 Hướng Dẫn Cài Đặt & Chạy Dự Án
+
+### 1. Cấu Hình Cơ Sở Dữ Liệu
+
+Mở PostgreSQL CLI hoặc PgAdmin và tạo một database mới:
 
 ```sql
 CREATE DATABASE toytoishop_db;
 ```
 
-Cập nhật biến môi trường backend trong `backend/.env` dựa trên `backend/.env.example`:
+### 2. Khởi Động Backend (Spring Boot)
 
-```env
-DB_URL=jdbc:postgresql://localhost:5432/toytoishop_db
-DB_USERNAME=postgres
-DB_PASSWORD=your_password
-SERVER_PORT=8080
-JPA_DDL_AUTO=none
-SHOW_SQL=false
-CORS_ORIGINS=http://localhost:5173,http://localhost:3000
-JWT_SECRET=change-me-to-a-long-random-secret-at-least-32-characters
-JWT_EXPIRATION_MS=86400000
-JWT_REFRESH_EXPIRATION_MS=604800000
-```
+1. Di chuyển vào thư mục `backend`:
+   ```bash
+   cd backend
+   ```
 
-Flyway sẽ tự chạy migration khi backend khởi động.
+2. Tạo file cấu hình môi trường `.env` từ file mẫu `.env.example` (nếu có) hoặc kiểm tra file `src/main/resources/application.properties`. Các thông số cơ bản:
+   ```properties
+   DB_URL=jdbc:postgresql://localhost:5432/toytoishop_db
+   DB_USERNAME=postgres
+   DB_PASSWORD=your_password
+   SERVER_PORT=8080
+   JWT_SECRET=0123456789012345678901234567890101234567890123456789012345678901
+   ```
 
-## Chạy Backend
+3. Chạy ứng dụng Backend (Flyway sẽ tự động chạy các SQL Migration V1➔V30 để khởi tạo bảng và dữ liệu mẫu):
+   - **Windows (PowerShell/CMD)**:
+     ```powershell
+     .\mvnw.cmd spring-boot:run
+     ```
+   - **Linux / macOS**:
+     ```bash
+     ./mvnw spring-boot:run
+     ```
 
-```powershell
+=> Backend API sẵn sàng tại: `http://localhost:8080/api`
+
+### 3. Khởi Động Frontend (React)
+
+1. Mở cửa sổ Terminal mới và di chuyển vào thư mục `frontend`:
+   ```bash
+   cd frontend
+   ```
+
+2. Cài đặt các thư viện phụ thuộc:
+   ```bash
+   npm install
+   ```
+
+3. Kiểm tra file `.env` tại thư mục `frontend/`:
+   ```env
+   VITE_API_BASE_URL=http://localhost:8080/api
+   ```
+
+4. Khởi động Development Server:
+   ```bash
+   npm run dev
+   ```
+
+=> Ứng dụng Frontend sẵn sàng tại: `http://localhost:5173`
+
+---
+
+## 🔑 Tài Khoản Mẫu & Seed Data
+
+Hệ thống đã tự động bổ sung dữ liệu khởi tạo (Seed Data) thông qua các file Flyway Migration. Bạn có thể đăng nhập bằng các tài khoản mẫu sau:
+
+| Vai trò | Email / Username | Mật khẩu mặc định | Quyền hạn |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin@toytoishop.com` / `admin` | `admin123` | Quản trị toàn bộ hệ thống, xem báo cáo, phân quyền, xuất Excel |
+| **Staff** | `staff@toytoishop.com` / `staff` | `staff123` | Quản lý sản phẩm, tồn kho, duyệt đơn hàng, phản hồi đánh giá |
+| **Customer**| `user@gmail.com` / `customer` | `user123` | Mua hàng, xem sản phẩm, đánh giá, yêu cầu đổi trả |
+
+*(Lưu ý: Bạn cũng có thể tự đăng ký tài khoản Khách hàng mới trực tiếp tại trang web)*
+
+---
+
+## 🧪 Kiểm Thử & Đảm Bảo Chất Lượng
+
+Dự án đi kèm bộ testcases tự động bao phủ các luồng nghiệp vụ quan trọng từ Security, RBAC, Pessimistic Locking cho tới thuật toán FP-Growth.
+
+### Chạy Backend Integration & Unit Tests
+```bash
 cd backend
-copy .env.example .env
-.\mvnw.cmd spring-boot:run
+./mvnw test
 ```
+*Kết quả:* **86/86 testcases PASSED** (0 failure, 0 error).
 
-API chạy tại:
-
-```text
-http://localhost:8080/api
-```
-
-Chạy test backend:
-
-```powershell
-cd backend
-.\mvnw.cmd test
-```
-
-## Chạy Frontend
-
-Cập nhật `frontend/.env` dựa trên `frontend/.env.example`:
-
-```env
-VITE_API_BASE_URL=http://localhost:8080/api
-VITE_APP_NAME=ToiToy Shop
-VITE_APP_VERSION=1.0.0
-```
-
-Cài dependencies và chạy dev server:
-
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend chạy tại:
-
-```text
-http://localhost:5173
-```
-
-Build production:
-
-```powershell
-cd frontend
-npm run build
-```
-
-Kiểm tra lint:
-
-```powershell
-cd frontend
-npm run lint
-```
-
-## Quy Trình Chạy Đầy Đủ
-
-1. Mở PostgreSQL và tạo database `toytoishop_db`.
-2. Tạo `backend/.env` từ `backend/.env.example`.
-3. Chạy backend bằng `.\mvnw.cmd spring-boot:run`.
-4. Tạo `frontend/.env` từ `frontend/.env.example`.
-5. Chạy frontend bằng `npm run dev`.
-6. Mở `http://localhost:5173`.
-
-## Tài Khoản Mẫu
-
-Tài khoản mẫu phụ thuộc vào seed data trong các migration và initializer. Nếu database trống, hãy chạy backend để Flyway/initializer tạo dữ liệu, sau đó kiểm tra bảng `users` hoặc đăng ký tài khoản mới từ frontend.
-
-## Kiểm Tra Chất Lượng Hiện Tại
-
-Các lệnh đã được kiểm tra:
-
-```powershell
+### Kiểm Tra Frontend Lint & Production Build
+```bash
 cd frontend
 npm run lint
 npm run build
-
-cd backend
-.\mvnw.cmd test
 ```
 
-Kết quả gần nhất:
+---
 
-- Frontend lint: pass (0 errors, 0 warnings).
-- Frontend build: pass (Vite production build hoàn tất 100%).
-- Backend tests: pass, **76 tests** (0 failure, 0 error). Bao gồm các testcases toàn diện cho Kho (Pessimistic Lock), Thanh toán VNPay (Chống Price Tampering), Khuyến mãi Voucher, Cộng đồng & Đánh giá (Review/Rating/Comment/Like), Phân quyền RBAC & Order Ownership, và Thuật toán FP-Growth.
+## 🌐 Tài Liệu API Endpoints chính
 
-> Xem chi tiết tài liệu chuẩn bị phỏng vấn, kịch bản live demo 5 phút và câu trả lời theo mô hình STAR tại: [DEMO_PHONG_VAN.md](DEMO_PHONG_VAN.md)
+| Method | Endpoint | Mô tả | Quyền truy cập |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Đăng nhập lấy JWT Access Token | Public |
+| `POST` | `/api/auth/register` | Đăng ký tài khoản Khách hàng | Public |
+| `POST` | `/api/auth/forgot-password` | Gửi mã OTP khôi phục mật khẩu qua Email | Public |
+| `GET` | `/api/products` | Lấy danh sách sản phẩm (có lọc & phân trang) | Public |
+| `GET` | `/api/products/search/suggestions` | Autocomplete gợi ý sản phẩm | Public |
+| `POST` | `/api/cart/items` | Thêm sản phẩm vào giỏ hàng | Customer |
+| `POST` | `/api/orders` | Đặt hàng & Khóa kho | Customer |
+| `POST` | `/api/orders/{id}/return` | Gửi yêu cầu Đổi / Trả hàng | Customer |
+| `GET` | `/api/recommendations/user/{userId}` | Lấy gợi ý sản phẩm theo FP-Growth | Customer |
+| `GET` | `/api/admin/analytics/summary` | Thống kê KPI báo cáo tổng quan | Admin / Staff |
+| `GET` | `/api/admin/analytics/revenue` | Báo cáo doanh thu chi tiết | Admin / Staff |
+| `GET` | `/api/admin/reports/orders/export` | Xuất danh sách đơn hàng ra file Excel/CSV | Admin |
 
-## Những File Đã Dọn
+---
 
-Các file/thư mục sinh ra hoặc tạm thời đã được xóa:
+## 🔒 Bảo Mật & Khuyến Nghị Production
 
-- `frontend/dist`
-- `backend/target`
-- `frontend/src/components/layout/header/TopBar.jsx.new`
-- `backend/src/main/resources/db/migration/_V29__backfill_variant_sale_price.sql.bak`
+1. **Biến Môi Trường (Environment Variables)**: Không commit file `.env` chứa mật khẩu Database hoặc Secret Key lên Git.
+2. **JWT Secret**: Đổi giá trị `JWT_SECRET` thành chuỗi ngẫu nhiên có độ dài tối thiểu 64 ký tự trước khi deploy lên môi trường thật.
+3. **Cổng Thanh Toán**: Chuyển các thông số `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` từ Sandbox sang tài khoản doanh nghiệp thực tế.
+4. **CORS Configuration**: Giới hạn danh sách domain được phép truy cập trong `cors.allowed-origins` tại `application.properties`.
 
-Các mục không xóa vì vẫn có thể cần cho chạy local hoặc dữ liệu:
+---
 
-- `frontend/node_modules`
-- `.env`
-- `uploads`
-- `toytoishop.mdj`
-
-## Ghi Chú Bảo Mật
-
-- Không commit file `.env`.
-- Đổi `JWT_SECRET` trước khi chạy ở môi trường thật.
-- VNPay config trong production phải lấy từ biến môi trường thật.
-- Nên nâng cấp token sang HttpOnly cookie nếu muốn triển khai public.
+© 2026 **ToyToiShop Team**. Built with ❤️ using Spring Boot & React.

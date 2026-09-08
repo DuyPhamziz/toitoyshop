@@ -74,8 +74,9 @@ export const getAnalyticsDaily = async () => {
   return unwrap(response);
 };
 
-export const getAnalyticsSummary = async (periodDays = 30) => {
-  const response = await api.get("/admin/analytics/summary", { params: { period: periodDays } });
+export const getAnalyticsSummary = async (params = 30) => {
+  const queryParams = typeof params === "object" ? params : { period: params };
+  const response = await api.get("/admin/analytics/summary", { params: queryParams });
   return unwrap(response);
 };
 

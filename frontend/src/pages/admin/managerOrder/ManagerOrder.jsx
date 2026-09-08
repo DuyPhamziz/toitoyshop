@@ -20,7 +20,7 @@ import {
   Plus,
   Minus,
 } from "lucide-react";
-import { getAllOrders, updateOrderStatus } from "../../../api/orderApi";
+import { getAllOrders, updateOrderStatus, approveReturn, rejectReturn } from "../../../api/orderApi";
 import { formatCurrency } from "../../../shared/utils/formatters";
 
 // ─── Status config ──────────────────────────────────────────────────────────────
@@ -32,6 +32,10 @@ const STATUS_MAP = {
   SHIPPED: "shipping",
   DELIVERED: "completed",
   CANCELLED: "cancelled",
+  RETURN_REQUESTED: "return_requested",
+  RETURN_APPROVED: "return_approved",
+  RETURN_REJECTED: "return_rejected",
+  REFUNDED: "refunded",
 };
 
 const BACKEND_STATUS = {
@@ -41,9 +45,13 @@ const BACKEND_STATUS = {
   shipping: "SHIPPED",
   completed: "DELIVERED",
   cancelled: "CANCELLED",
+  return_requested: "RETURN_REQUESTED",
+  return_approved: "RETURN_APPROVED",
+  return_rejected: "RETURN_REJECTED",
+  refunded: "REFUNDED",
 };
 
-const STATUSES = ["pending", "paid", "processing", "shipping", "completed", "cancelled"];
+const STATUSES = ["pending", "paid", "processing", "shipping", "completed", "cancelled", "return_requested", "refunded"];
 
 const statusConfig = {
   pending: {
@@ -87,6 +95,34 @@ const statusConfig = {
     icon: <X size={14} />,
     dot: "bg-red-400",
     accent: "border-red-400",
+  },
+  return_requested: {
+    label: "Yêu cầu trả hàng",
+    color: "bg-amber-100 border-amber-300 text-amber-800",
+    icon: <AlertCircle size={14} />,
+    dot: "bg-amber-500",
+    accent: "border-amber-400",
+  },
+  return_approved: {
+    label: "Đã duyệt trả hàng",
+    color: "bg-cyan-100 border-cyan-300 text-cyan-800",
+    icon: <CheckCircle size={14} />,
+    dot: "bg-cyan-500",
+    accent: "border-cyan-400",
+  },
+  return_rejected: {
+    label: "Từ chối trả hàng",
+    color: "bg-rose-100 border-rose-300 text-rose-800",
+    icon: <X size={14} />,
+    dot: "bg-rose-500",
+    accent: "border-rose-400",
+  },
+  refunded: {
+    label: "Đã hoàn tiền",
+    color: "bg-emerald-100 border-emerald-300 text-emerald-800",
+    icon: <CheckCircle size={14} />,
+    dot: "bg-emerald-500",
+    accent: "border-emerald-400",
   },
 };
 
@@ -298,19 +334,41 @@ function OrderDetailModal({ order, onClose, onStatusChange, actionLoading }) {
             </div>
           </div>
 
-          {/* Notes */}
-          {order.notes && (
-            <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-500 mb-1">Ghi chú</p>
-              <p className="text-sm text-amber-800">{order.notes}</p>
+          {/* Return Info Box */}
+          {(order.returnReason || order.status === "return_requested" || order.status === "refunded") && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1">
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Thông tin trả hàng</p>
+              {order.returnReason && <p className="text-sm font-semibold text-amber-900">Lý do: {order.returnReason}</p>}
+              {order.returnStaffNote && <p className="text-xs text-amber-800">Ghi chú: {order.returnStaffNote}</p>}
+              {order.refundAmount > 0 && <p className="text-xs font-bold text-emerald-700">Số tiền đã hoàn: {formatCurrency(order.refundAmount)}</p>}
             </div>
           )}
         </div>
 
         {/* Footer actions */}
-        {(nextAction || order.status === "pending" || order.status === "processing") && (
+        {(nextAction || order.status === "pending" || order.status === "processing" || order.status === "return_requested") && (
           <div className="border-t border-slate-100 px-6 py-4">
             <div className="flex gap-3">
+              {order.status === "return_requested" && (
+                <>
+                  <button
+                    onClick={() => onApproveReturn?.(order.id)}
+                    disabled={actionLoading === order.id}
+                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {actionLoading === order.id ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle size={14} />}
+                    Duyệt trả hàng & Hoàn tiền ví
+                  </button>
+                  <button
+                    onClick={() => onRejectReturn?.(order.id)}
+                    disabled={actionLoading === order.id}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-white px-4 py-3 text-sm font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                  >
+                    <X size={14} />
+                    Từ chối
+                  </button>
+                </>
+              )}
               {nextAction && (
                 <button
                   onClick={() => onStatusChange(order.id, nextAction.next)}
@@ -424,6 +482,34 @@ export default function ManagerOrder() {
       showToast("success", "Cập nhật trạng thái thành công");
     } catch (err) {
       showToast("error", err?.response?.data?.message || "Cập nhật thất bại");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleApproveReturn = async (orderId, staffNote = "Đã nhận hàng trả và hoàn tiền ví") => {
+    setActionLoading(orderId);
+    try {
+      await approveReturn(orderId, staffNote);
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: "refunded" } : o)));
+      setSelectedOrder((o) => (o?.id === orderId ? { ...o, status: "refunded" } : o));
+      showToast("success", "Đã duyệt trả hàng & hoàn tiền vào ví khách hàng thành công!");
+    } catch (err) {
+      showToast("error", err?.response?.data?.message || "Duyệt trả hàng thất bại");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleRejectReturn = async (orderId, staffNote = "Yêu cầu không đủ điều kiện trả hàng") => {
+    setActionLoading(orderId);
+    try {
+      await rejectReturn(orderId, staffNote);
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: "return_rejected" } : o)));
+      setSelectedOrder((o) => (o?.id === orderId ? { ...o, status: "return_rejected" } : o));
+      showToast("success", "Đã từ chối yêu cầu trả hàng");
+    } catch (err) {
+      showToast("error", err?.response?.data?.message || "Từ chối trả hàng thất bại");
     } finally {
       setActionLoading(null);
     }
@@ -569,6 +655,25 @@ export default function ManagerOrder() {
                             <Eye size={12} />
                             Chi tiết
                           </button>
+                          {order.status === "return_requested" && (
+                            <>
+                              <button
+                                onClick={() => handleApproveReturn(order.id)}
+                                disabled={actionLoading === order.id}
+                                className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                {actionLoading === order.id ? <RefreshCw size={11} className="animate-spin" /> : <CheckCircle size={11} />}
+                                Duyệt trả hàng
+                              </button>
+                              <button
+                                onClick={() => handleRejectReturn(order.id)}
+                                disabled={actionLoading === order.id}
+                                className="flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                              >
+                                <X size={11} />
+                              </button>
+                            </>
+                          )}
                           {nextAction && (
                             <button
                               onClick={() => handleStatusChange(order.id, nextAction.next)}
@@ -648,6 +753,8 @@ export default function ManagerOrder() {
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
         onStatusChange={handleStatusChange}
+        onApproveReturn={handleApproveReturn}
+        onRejectReturn={handleRejectReturn}
         actionLoading={actionLoading}
       />
     </div>

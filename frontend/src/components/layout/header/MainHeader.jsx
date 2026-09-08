@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Sparkles,
   Grid,
+  Wallet,
 } from "lucide-react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -384,6 +385,12 @@ const MainHeader = forwardRef(function MainHeader({ offsetTop = 0 }, ref) {
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-gray-600 transition hover:bg-gray-50"
                       >
                         <Package size={18} className="text-blue-600" /> Đơn hàng của tôi
+                    </button>
+                    <button
+                      onClick={() => { navigate("/wallet"); setUserMenuOpen(false); }}
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+                      >
+                        <Wallet size={18} className="text-rose-500" /> Ví ToyToiShop
                     </button>
                     <button
                       onClick={() => { navigate("/account"); setUserMenuOpen(false); }}

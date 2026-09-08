@@ -26,17 +26,22 @@ export const confirmOrderReceived = (orderId) =>
 export const cancelOrder = (orderId) =>
   api.post(`/orders/${orderId}/cancel`);
 
-/**
- * Admin / Staff only — list all orders (with optional status filter).
- * Only ever called from within the admin backoffice router which is already
- * protected by RequireBackoffice / RequireAdmin on the frontend.
- */
+/** Customer request return */
+export const requestReturn = (orderId, payload) =>
+  api.post(`/orders/${orderId}/return`, payload);
+
+/** Staff approve return & refund */
+export const approveReturn = (orderId, staffNote) =>
+  api.post(`/orders/${orderId}/return/approve`, null, { params: { staffNote } });
+
+/** Staff reject return */
+export const rejectReturn = (orderId, staffNote) =>
+  api.post(`/orders/${orderId}/return/reject`, null, { params: { staffNote } });
+
+/** Admin / Staff only — list all orders */
 export const getAllOrders = (params = {}) => api.get("/orders", { params });
 
-/**
- * Admin / Staff only — update order status.
- * Only ever called from within the admin backoffice router.
- */
+/** Admin / Staff only — update order status */
 export const updateOrderStatus = (orderId, status) =>
   api.put(`/orders/${orderId}/status/${status}`);
 
@@ -47,6 +52,9 @@ export default {
   checkoutOrder,
   confirmOrderReceived,
   cancelOrder,
+  requestReturn,
+  approveReturn,
+  rejectReturn,
   getAllOrders,
   updateOrderStatus,
 };

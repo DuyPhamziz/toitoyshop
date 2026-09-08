@@ -408,12 +408,28 @@ public class AdminGovernanceController {
     /** GET /admin/analytics/summary — tổng hợp KPIs cho dashboard analytics */
     @GetMapping("/analytics/summary")
     public ResponseEntity<ApiResponse<Map<String, Object>>> analyticsSummary(
-            @RequestParam(name = "period", defaultValue = "30") int periodDays) {
+            @RequestParam(name = "period", defaultValue = "30") int periodDays,
+            @RequestParam(name = "start_date", required = false) String startDate,
+            @RequestParam(name = "end_date", required = false) String endDate) {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        LocalDate from = today.minusDays(periodDays);
+        LocalDate from;
+        LocalDate to;
+        OffsetDateTime fromTime;
+        OffsetDateTime toTime;
 
-        OffsetDateTime fromTime = from.atStartOfDay().atOffset(ZoneOffset.UTC);
-        OffsetDateTime toTime = today.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC).minusNanos(1);
+        if (startDate != null && !startDate.isBlank() && endDate != null && !endDate.isBlank()) {
+            fromTime = parseDateStart(startDate);
+            toTime = parseDateEnd(endDate);
+            from = fromTime.toLocalDate();
+            to = toTime.toLocalDate();
+            periodDays = (int) java.time.temporal.ChronoUnit.DAYS.between(from, to);
+            if (periodDays <= 0) periodDays = 1;
+        } else {
+            from = today.minusDays(periodDays);
+            to = today;
+            fromTime = from.atStartOfDay().atOffset(ZoneOffset.UTC);
+            toTime = today.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC).minusNanos(1);
+        }
 
         // Revenue: only count PAID/DELIVERED/COMPLETED orders
         List<Order> periodOrders = orderRepository.findAll().stream()
@@ -468,7 +484,7 @@ public class AdminGovernanceController {
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("period_days", periodDays);
         summary.put("from_date", from.toString());
-        summary.put("to_date", today.toString());
+        summary.put("to_date", to.toString());
         summary.put("total_revenue", periodRevenue);
         summary.put("total_revenue_formatted", VmFormatUtils.formatVndSymbol(periodRevenue));
         summary.put("all_time_revenue", totalRevenue);

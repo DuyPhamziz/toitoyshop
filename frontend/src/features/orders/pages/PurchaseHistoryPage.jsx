@@ -4,7 +4,7 @@ import { useApp } from "../../../app/providers/useApp";
 import { useNavigate } from "react-router-dom";
 import { useOrders } from "../hooks/useOrders";
 import OrderDetailModal from "../components/OrderDetailModal";
-import { cancelOrder, confirmOrderReceived, createOrder } from "../../../api/orderApi";
+import { cancelOrder, confirmOrderReceived, createOrder, requestReturn } from "../../../api/orderApi";
 import { notificationService } from "../../../services/notificationService";
 
 export default function PurchaseHistoryPage() {
@@ -43,30 +43,16 @@ export default function PurchaseHistoryPage() {
   });
 
   const statusbar = {
-    PENDING: {
-      label: "Chờ xử lý",
-      icon: Clock,
-    },
-    PAID: {
-      label: "Đã thanh toán",
-      icon: CheckCircle,
-    },
-    PROCESSING: {
-      label: "Đang xử lý",
-      icon: Clock,
-    },
-    SHIPPED: {
-      label: "Đang giao",
-      icon: Truck,
-    },
-    DELIVERED: {
-      label: "Hoàn thành",
-      icon: CheckCircle,
-    },
-    CANCELLED: {
-      label: "Đã hủy",
-      icon: XCircle,
-    },
+    PENDING: { label: "Chờ xử lý", icon: Clock },
+    PAID: { label: "Đã thanh toán", icon: CheckCircle },
+    PROCESSING: { label: "Đang xử lý", icon: Clock },
+    SHIPPED: { label: "Đang giao", icon: Truck },
+    DELIVERED: { label: "Hoàn thành", icon: CheckCircle },
+    CANCELLED: { label: "Đã hủy", icon: XCircle },
+    RETURN_REQUESTED: { label: "Yêu cầu trả hàng", icon: Clock },
+    RETURN_APPROVED: { label: "Đã duyệt trả hàng", icon: CheckCircle },
+    RETURN_REJECTED: { label: "Từ chối trả hàng", icon: XCircle },
+    REFUNDED: { label: "Đã hoàn tiền ví", icon: CheckCircle },
   };
 
   const statusOptions = useMemo(
@@ -78,6 +64,8 @@ export default function PurchaseHistoryPage() {
       { value: "SHIPPED", label: "Đang giao" },
       { value: "DELIVERED", label: "Hoàn thành" },
       { value: "CANCELLED", label: "Đã hủy" },
+      { value: "RETURN_REQUESTED", label: "Yêu cầu trả hàng" },
+      { value: "REFUNDED", label: "Đã hoàn tiền" },
     ],
     []
   );
@@ -197,6 +185,21 @@ export default function PurchaseHistoryPage() {
       notificationService.error(err?.response?.data?.message || "Không thể xác nhận nhận hàng. Vui lòng thử lại.");
     } finally {
       setActionLoading((prev) => ({ ...prev, received: false }));
+    }
+  };
+
+  const handleRequestReturn = async (order, reason) => {
+    if (!order?.id) return;
+    try {
+      setActionLoading((prev) => ({ ...prev, return: true }));
+      await requestReturn(order.id, { reason });
+      setSelectedOrder((prev) => (prev ? { ...prev, status: "RETURN_REQUESTED" } : null));
+      setRefreshKey((prev) => prev + 1);
+      notificationService.success("Yêu cầu trả hàng đã được gửi.");
+    } catch (err) {
+      notificationService.error(err?.response?.data?.message || "Không thể gửi yêu cầu trả hàng.");
+    } finally {
+      setActionLoading((prev) => ({ ...prev, return: false }));
     }
   };
 
@@ -392,6 +395,7 @@ export default function PurchaseHistoryPage() {
             onCancel={handleCancelOrder}
             onReorder={handleReorder}
             onConfirmReceived={handleConfirmReceived}
+            onRequestReturn={handleRequestReturn}
             onClose={() => setSelectedOrder(null)}
           />
         )}

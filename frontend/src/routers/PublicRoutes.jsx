@@ -17,6 +17,7 @@ const CollectionsPage = React.lazy(() => import("../pages/user/collections/Colle
 const PrivacyPolicyPage = React.lazy(() => import("../pages/user/legal/PrivacyPolicy"));
 const TermsPage = React.lazy(() => import("../pages/user/legal/TermsOfService"));
 const AccountProfilePage = React.lazy(() => import("../pages/user/account/AccountProfile"));
+const WalletPage = React.lazy(() => import("../pages/user/wallet/WalletPage"));
 const ForgotPasswordPage = React.lazy(() => import("../features/auth/pages/ForgotPasswordPage"));
 const NotFoundPage = React.lazy(() => import("../pages/common/NotFound"));
 const CategoryPage = React.lazy(() => import("../features/products/pages/CategoryProductsPage"));
@@ -62,6 +63,10 @@ const PublicRoutes = [
             {
                 path: "orders",
                 element: <OrdersPage/>,
+            },
+            {
+                path: "wallet",
+                element: <WalletPage/>,
             },
             {
                 path: "promotions",
