@@ -52,6 +52,7 @@ api.interceptors.response.use(
         // Public pages (e.g. product detail) should remain accessible for guests.
         if (isAuthError(error)) {
             localStorage.removeItem("token");
+            localStorage.removeItem("user");
             if (shouldRedirectToLogin() && !window.location.pathname.includes('/login')) {
                 window.location.href = '/login';
             }

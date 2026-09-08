@@ -66,11 +66,12 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const storedUser = storedUserRaw
+  const storedToken = localStorage.getItem('token');
+  const storedUser = (storedUserRaw && storedToken)
     ? { ...storedUserRaw, avatar: ensureAbsoluteUrl(storedUserRaw.avatar) }
     : null;
 
-  const [isLoggedIn, setIsLoggedIn] = useState(!!storedUser);
+  const [isLoggedIn, setIsLoggedIn] = useState(!!(storedUser && storedToken));
   const [user, setUser] = useState(storedUser);
   const [cart, setCart] = useState(readStoredCart);
   const [favorites, setFavorites] = useState([]);
@@ -101,12 +102,24 @@ export const AppProvider = ({ children }) => {
     }
   }, [user]);
 
+  const logout = () => {
+    setIsLoggedIn(false);
+    setUser(null);
+    setCart([]);
+    setFavorites([]);
+    localStorage.removeItem('user');
+    localStorage.removeItem('token');
+    localStorage.removeItem(CART_STORAGE_KEY);
+    authStore.getState().logout();
+  };
+
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
-    if (!isLoggedIn || !isCustomer) {
+    const token = localStorage.getItem('token');
+    if (!token || !isLoggedIn || !isCustomer) {
       return;
     }
 
@@ -115,7 +128,10 @@ export const AppProvider = ({ children }) => {
         const items = response?.items || response?.data?.items || [];
         setCart(items.map(mapServerCartItem));
       })
-      .catch(() => {
+      .catch((err) => {
+        if (err?.status === 401 || err?.statusCode === 401 || err?.response?.status === 401) {
+          logout();
+        }
       });
   }, [isLoggedIn, isCustomer]);
 
@@ -178,17 +194,6 @@ export const AppProvider = ({ children }) => {
       setCart([]);
     }
     localStorage.setItem('user', JSON.stringify(normalizedUser));
-  };
-
-  const logout = () => {
-    setIsLoggedIn(false);
-    setUser(null);
-    setCart([]);
-    setFavorites([]);
-    localStorage.removeItem('user');
-    localStorage.removeItem('token');
-    localStorage.removeItem(CART_STORAGE_KEY);
-    authStore.getState().logout();
   };
 
   const addToCart = (product, quantity = 1) => {
